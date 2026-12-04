@@ -56,14 +56,28 @@ struct Console: View {
             if pane == 0 { signal } else if pane == 1 { activity } else { credits }
             Divider()
             HStack {
-                Image(systemName:s.usb ? "cable.connector" : "cable.connector.slash")
-                Text(s.usb ? t("Goggles 3 detectadas por USB","Goggles 3 detected via USB") : t("USB · esperando gafas","USB · waiting for goggles"))
+                lamp("visionpro",s.usb,
+                     s.usb ? t("Gafas conectadas","Goggles connected") : t("Gafas desconectadas","Goggles disconnected"),
+                     t("Presencia de las DJI Goggles 3 en el bus USB del Mac.","DJI Goggles 3 presence on the Mac USB bus."))
+                Divider().frame(height:15).padding(.horizontal,6)
+                lamp("video",s.pictureConfirmed,
+                     s.pictureConfirmed ? t("Imagen confirmada","Picture confirmed") :
+                        s.busy && s.mode != .local ? t("Sin confirmar imagen","Awaiting picture") : t("Sin transmisión","Not streaming"),
+                     t("Verde cuando el receptor confirma un fotograma reciente de esta sesión.","Green when the receiver acknowledges a recent frame from this session."))
                 Spacer()
                 Text("KNPuma").font(dial)
-                Text(" /  0.1.0").font(dial).foregroundStyle(.secondary)
+                Text(" /  0.1.1").font(dial).foregroundStyle(.secondary)
             }.font(.system(size:12)).padding(.horizontal,26).frame(height:37)
         }.background(paper).foregroundStyle(ink).preferredColorScheme(.dark)
         .frame(minWidth:790,minHeight:600).onAppear { s.watch() }
+    }
+    private func lamp(_ symbol:String,_ on:Bool,_ text:String,_ hint:String) -> some View {
+        HStack(spacing:6) {
+            Image(systemName:symbol).font(.system(size:15))
+            Image(systemName:on ? "checkmark.circle.fill" : "xmark.circle.fill")
+                .foregroundStyle(on ? Color(red:0.36,green:0.83,blue:0.53) : Color(red:0.95,green:0.45,blue:0.42))
+            Text(text)
+        }.help(hint).accessibilityElement(children:.ignore).accessibilityLabel(text).accessibilityHint(hint)
     }
     private var signal: some View {
         VStack(alignment:.leading,spacing:15) {

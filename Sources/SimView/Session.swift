@@ -18,7 +18,9 @@ func gogglesDetected() -> Bool {
         if item == 0 { return false }
         defer { IOObjectRelease(item) }
         let name = IORegistryEntryCreateCFProperty(item, "USB Product Name" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? String ?? ""
-        if name.lowercased().replacingOccurrences(of: " ", with: "").contains("goggles3") { return true }
+        let vid = IORegistryEntryCreateCFProperty(item, "idVendor" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? NSNumber
+        let model = name.lowercased().replacingOccurrences(of:" ",with:"")
+        if vid?.intValue == 0x2ca3 && (model.contains("goggles3") || model.contains("zv902")) { return true }
     }
 }
 
@@ -70,6 +72,10 @@ func gogglesDetected() -> Bool {
     @Published var elapsed = 0
     @Published var detail = Phrase("Selecciona una fuente para comenzar.", "Select a source to begin.")
     var busy: Bool { [.connecting,.preparing,.awaiting,.live,.quiet].contains(phase) }
+    var pictureConfirmed: Bool {
+        guard phase == .live, mode != .local, let when = counts.confirmedAt else { return false }
+        return ProcessInfo.processInfo.systemUptime-when < 4
+    }
     private var token = UUID(), meter = Meter()
     private var socket: Receiver?, encoder: Encoder?, capture: SCStream?, delegate: WindowCapture?
     private var generator: Task<Void,Never>?, ticker: Task<Void,Never>?
@@ -96,7 +102,7 @@ func gogglesDetected() -> Bool {
         history.append(Reading(values, since: prior, seconds: seconds))
         history = Array(history.suffix(60)); counts = values
         if values.received > prior.received {
-            lastReceipt = t
+            lastReceipt = values.confirmedAt ?? t
             if phase != .live {
                 phase = .live
                 log(mode == .local ? Phrase("El Mac está decodificando el patrón.", "The Mac is decoding the pattern.") :

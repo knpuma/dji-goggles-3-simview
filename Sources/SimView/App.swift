@@ -20,13 +20,24 @@ struct PlayerApp: App {
         Task { @MainActor in
             let s = Session()
             s.mode = wirePort == nil ? .local : .pattern; s.watch(); await s.start(testPort:wirePort)
-            var observedWait = false
-            for _ in 0..<(wirePort == nil ? 18 : 15) {
+            var observedWait = false, didConfirm = false, didExpire = false, didRecover = false
+            for _ in 0..<(wirePort == nil ? 18 : 32) {
                 try? await Task.sleep(nanoseconds:1_000_000_000)
                 if wirePort != nil && s.elapsed >= 8 && s.phase == .awaiting && s.counts.received == 0 { observedWait = true }
+                if wirePort != nil {
+                    if s.pictureConfirmed {
+                        didConfirm = true
+                        if didExpire { didRecover = true }
+                    } else if didConfirm && s.phase == .quiet { didExpire = true }
+                }
                 if s.phase == .failed { break }
             }
-            if wirePort != nil && !observedWait { print("Expected delayed first-picture status"); exit(3) }
+            if wirePort != nil {
+                guard observedWait, didConfirm, didExpire, didRecover, s.phase == .failed, !s.pictureConfirmed else {
+                    print("Receiver indicator state sequence failed", observedWait, didConfirm, didExpire, didRecover, s.phase); exit(3)
+                }
+                print("Verified red → green → red → green → disconnected"); exit(0)
+            }
             print("sent=\(s.counts.sent) decoded=\(s.counts.received) payload_bytes=\(s.counts.bytes)")
             guard s.phase == .live, s.counts.received >= 30, s.counts.bytes > 0 else {
                 print(s.detail.en); exit(1)

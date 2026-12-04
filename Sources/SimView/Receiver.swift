@@ -6,6 +6,7 @@ import VideoToolbox
 final class Receiver {
     let fd: Int32
     let meter: Meter
+    private let receipts = PictureReceipts()
     static let offline = Phrase("Conecta las gafas y comprueba que el receptor Eyepiece está disponible en este Mac.", "Connect the goggles and check that the Eyepiece receiver is available on this Mac.")
     static let disconnected = Phrase("Se perdió la conexión con el receptor.", "The receiver disconnected.")
     init(port: UInt16 = 42420, fps: Int, meter: Meter) throws {
@@ -71,7 +72,8 @@ final class Receiver {
                     let (t, p) = try receive()
                     if t == 0x84 && p.count == 40 {
                         let start = p.le64(8), end = p.le64(16)
-                        guard end > 0 else { continue }
+                        guard end > 0, end >= start,
+                              receipts.accept(p.le64(0), now: DispatchTime.now().uptimeNanoseconds/1000) else { continue }
                         meter.confirmed(end >= start ? Double(end-start)/1000 : nil, dropped: Int(p.le32(36)))
                     }
                 }
@@ -81,6 +83,7 @@ final class Receiver {
     func frame(_ bytes: Data, pts: UInt64, key: Bool) throws {
         var data = Data()
         data.little(pts); data.little(UInt32(0)); data.append(bytes)
+        receipts.sent(pts)
         try packet(1, data, flags: key ? 1 : 0)
         meter.sent(bytes.count)
     }

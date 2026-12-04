@@ -14,6 +14,7 @@ enum Mode {
 struct Counters {
     var sent = 0, bytes = 0, received = 0, dropped = 0
     var receiverMS: Double?
+    var confirmedAt: TimeInterval?
 }
 final class Meter: @unchecked Sendable {
     private let lock = NSLock()
@@ -22,10 +23,29 @@ final class Meter: @unchecked Sendable {
     func confirmed(_ ms: Double?, dropped: Int? = nil) {
         lock.withLock {
             values.received += 1; values.receiverMS = ms
+            values.confirmedAt = ProcessInfo.processInfo.systemUptime
             if let dropped { values.dropped = dropped }
         }
     }
     func snapshot() -> Counters { lock.withLock { values } }
+}
+// Every receiver session owns its own bounded set of outstanding video timestamps.
+final class PictureReceipts {
+    private let lock = NSLock()
+    private var slots = Array<UInt64?>(repeating:nil,count:512), next = 0
+    private var pending = Set<UInt64>()
+    func sent(_ pts: UInt64) {
+        lock.withLock {
+            if let old = slots[next] { pending.remove(old) }
+            slots[next] = pts; pending.insert(pts); next = (next+1)%slots.count
+        }
+    }
+    func accept(_ pts: UInt64, now: UInt64) -> Bool {
+        lock.withLock {
+            guard pending.remove(pts) != nil, now >= pts else { return false }
+            return now-pts < 4_000_000
+        }
+    }
 }
 struct Reading {
     var sent, received, mbps: Double

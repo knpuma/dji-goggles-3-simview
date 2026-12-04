@@ -51,8 +51,13 @@ def exercise(binary):
                             if count < 60:
                                 target.write(body[12:])
                             count += 1
-                            if time.monotonic()-epoch >= 11:
+                            age = time.monotonic()-epoch
+                            if age >= 26:
+                                break
+                            if age < 11 or 11 <= age < 15 or age >= 21:
                                 pts = struct.unpack_from("<Q", body)[0]
+                                if age < 11:
+                                    pts = 1  # Valid message shape, unrelated to this stream.
                                 emit(peer,0x84,struct.pack("<QQQIIII",pts,100,3100,1000,0,0,0))
                 except (EOFError, ConnectionResetError, BrokenPipeError):
                     pass
@@ -61,7 +66,7 @@ def exercise(binary):
                                    check=True, capture_output=True, text=True)
             rows = [r for r in probe.stdout.splitlines() if r and not r.startswith("#")]
             assert len(rows) == 60 and len({r.rsplit(",",1)[1] for r in rows}) > 1
-            print("PASS: delayed acknowledgement; 60 changing H.264 frames independently decoded")
+            print("PASS: uncorrelated reports ignored; confirmed, silence, recovery, disconnect; 60 distinct-stream frames decoded")
         finally:
             if client.poll() is None:
                 client.terminate()

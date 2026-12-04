@@ -15,6 +15,8 @@ Native Mac video sender for FPV simulators. Choose a visible window, running app
 
 Connection, video preparation and first-picture confirmation have distinct on-screen states. Cancel during startup or stop during playback. A short silence can also occur on a static desktop.
 
+Two independent status lights stay visible on every tab. The goggles light follows the USB device. The video light turns green after a display report matches a recent frame sent in this session. Old and duplicate reports are ignored. Four seconds without fresh feedback expires the confirmation. The red or green symbol is paired with an explicit text label.
+
 ## Measurements
 
 The two FPS values count encoded frames delivered and frames confirmed by the receiver over the sampling interval. Bitrate is H.264 payload in decimal Mb/s. Receiver time is the interval from receipt to presentation reported by the receiver. In the local test it is Mac decode time. Neither measurement is glass-to-glass latency. Receiver drops come from the receiver's counter. The chart keeps 60 samples.
