@@ -55,6 +55,7 @@ func gogglesDetected() -> Bool {
     }
     private var token = UUID(), meter = Meter()
     private var socket: Receiver?, encoder: Encoder?, capture: SCStream?, delegate: WindowCapture?
+    private var systemPicker: SystemCapturePicker?
     private var bridge: GogglesBridge?, bridgeKeepAlive: Task<Void, Never>?, cleanup: Task<Void, Never>?
     private var generator: Task<Void,Never>?, ticker: Task<Void,Never>?
     private var startTime = 0.0, lastSample = 0.0, lastReceipt = 0.0, awaitingSince = 0.0
@@ -171,22 +172,29 @@ func gogglesDetected() -> Bool {
                 log(Phrase("Preparando la fuente seleccionada.", "Preparing the selected source."))
                 let filter: SCContentFilter
                 if !ScreenCaptureAccess.isAllowed {
-                    capturePermissionNeeded = true
-                    _ = ScreenCaptureAccess.requestAndOpenSettings()
-                }
-                guard ScreenCaptureAccess.isAllowed else {
-                    throw Phrase("Activa el interruptor de DJI Goggles 3 SimView en Grabación de pantalla y vuelve a la app.", "Turn on DJI Goggles 3 SimView in Screen Recording and return to the app.")
-                }
-                capturePermissionNeeded = false
-                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-                guard token == id else { return }
-                if let selectedApp {
-                    filter = try selectedApp.captureFilter(in:content)
-                } else {
-                    guard let display = content.displays.first(where: { $0.displayID == CGMainDisplayID() }) else {
-                        throw Phrase("La pantalla principal no está disponible.", "The main display is unavailable.")
+                    if #available(macOS 14.0, *) {
+                        log(Phrase("Elige la ventana del simulador en el selector de macOS.", "Choose the simulator window in the macOS picker."))
+                        let picker = SystemCapturePicker()
+                        systemPicker = picker
+                        defer { systemPicker = nil }
+                        filter = try await picker.choose()
+                    } else {
+                        capturePermissionNeeded = true
+                        _ = ScreenCaptureAccess.requestAndOpenSettings()
+                        throw Phrase("Activa el interruptor de DJI Goggles 3 SimView en Grabación de pantalla y vuelve a la app.", "Turn on DJI Goggles 3 SimView in Screen Recording and return to the app.")
                     }
-                    filter = SCContentFilter(display: display, excludingWindows: [])
+                } else {
+                    capturePermissionNeeded = false
+                    let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+                    guard token == id else { return }
+                    if let selectedApp {
+                        filter = try selectedApp.captureFilter(in:content)
+                    } else {
+                        guard let display = content.displays.first(where: { $0.displayID == CGMainDisplayID() }) else {
+                            throw Phrase("La pantalla principal no está disponible.", "The main display is unavailable.")
+                        }
+                        filter = SCContentFilter(display: display, excludingWindows: [])
+                    }
                 }
                 let config = SCStreamConfiguration()
                 config.width = 1920; config.height = 1080; config.queueDepth = 3

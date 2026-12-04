@@ -58,7 +58,7 @@ Esta versión tiene una firma local y todavía no está notarizada por Apple. ma
 1. Descarga el ZIP, descomprímelo y mueve **DJI Goggles 3 SimView.app** a **Aplicaciones**.
 2. Enciende las DJI Goggles 3 y conéctalas con un cable USB de datos. SimView incluye el componente USB; no necesitas Android Studio, Homebrew ni el Terminal.
 3. En la primera transmisión, SimView activa el modo de servicio USB temporal, instala el receptor compatible Eyepiece v1 en las gafas y lo inicia. En las siguientes sesiones verifica los archivos instalados y los reutiliza. El payload de las gafas conserva sus avisos AGPL-3.0.
-4. Si macOS pide permiso de captura, autoriza **DJI Goggles 3 SimView** en **Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y del audio del sistema**. Es el único permiso que macOS no permite conceder automáticamente a otra app.
+4. En la primera transmisión, SimView solicita la captura de pantalla. Si la app ya está registrada, activa **DJI Goggles 3 SimView** en **Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y del audio del sistema**. Si la lista aún no se ha rellenado, macOS mostrará su propio selector para elegir directamente la ventana del simulador.
 5. Abre el simulador. En **Aplicación / Fuente**, elige su nombre e icono, o selecciona **Pantalla principal**, y pulsa **Transmitir**.
 6. Espera a que **Conectado** y después **Transmitiendo** se pongan en verde. El segundo estado depende de un fotograma confirmado, no solo de haber pulsado el botón.
 

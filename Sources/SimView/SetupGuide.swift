@@ -43,10 +43,10 @@ struct SetupGuide: View {
 
                     step(number: "3",
                          title: t("Autoriza la captura de pantalla", "Allow screen capture"),
-                         text: t("Pulsa «Abrir permisos». SimView registrará la solicitud y abrirá directamente Grabación de pantalla. Activa la fila «DJI Goggles 3 SimView» y vuelve a la app.",
-                                 "Click “Open permissions”. SimView will register the request and open Screen Recording directly. Turn on “DJI Goggles 3 SimView” and return to the app."),
-                         detail: t("Solo tienes que activar el interruptor. No necesitas Terminal ni una contraseña del llavero. Si la fila aún no aparece, pulsa «+» y selecciona SimView en Aplicaciones.",
-                                   "You only need to turn on the switch. No Terminal or keychain password is needed. If the row is not there yet, click “+” and choose SimView from Applications."))
+                         text: t("Pulsa «Abrir permisos» para abrir directamente Grabación de pantalla. Si aparece «DJI Goggles 3 SimView», activa su interruptor y vuelve a la app.",
+                                 "Click “Open permissions” to open Screen Recording directly. If “DJI Goggles 3 SimView” is listed, turn on its switch and return to the app."),
+                         detail: t("No necesitas Terminal ni una contraseña del llavero. Si la fila aún no aparece, cierra esta guía y pulsa «Transmitir»: macOS mostrará su selector oficial para elegir la ventana del simulador. macOS no permite que una app active su propio interruptor.",
+                                   "No Terminal or keychain password is needed. If the row is not listed yet, close this guide and click “Start streaming”: macOS will show its official picker so you can choose the simulator window. macOS does not allow an app to turn on its own switch."))
 
                     step(number: "4",
                          title: t("Elige la fuente y transmite", "Choose a source and stream"),
@@ -143,8 +143,8 @@ struct SetupGuide: View {
                 Text(captureAllowed
                      ? t("Puedes seleccionar una ventana o aplicación y empezar la transmisión.",
                          "You can select a window or app and start streaming.")
-                     : t("SimView está esperando a que actives su interruptor en el panel de macOS.",
-                         "SimView is waiting for you to turn on its switch in the macOS panel."))
+                     : t("Activa el interruptor si la app aparece en el panel de macOS. Si no aparece, pulsa «Transmitir» y el selector oficial te permitirá elegir la ventana.",
+                         "Turn on the switch if the app appears in the macOS panel. If it does not, click “Start streaming” and the official picker will let you choose the window."))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

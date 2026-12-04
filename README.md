@@ -58,7 +58,7 @@ This release is locally signed and is not notarized by Apple yet. macOS may ask 
 1. Download the ZIP, unzip it and move **DJI Goggles 3 SimView.app** to **Applications**.
 2. Power on the DJI Goggles 3 and connect them with a USB data cable. SimView includes the USB helper; no Android Studio, Homebrew or terminal setup is required.
 3. On the first transmission, SimView activates the temporary USB service mode, installs the compatible Eyepiece v1 receiver into the goggles and starts it. Later sessions verify the installed files and reuse them. The goggles-side payload keeps its separate AGPL-3.0 notices.
-4. If macOS asks for screen capture, allow **DJI Goggles 3 SimView** in **System Settings → Privacy & Security → Screen & System Audio Recording**. This is the only macOS permission the app cannot grant on the user's behalf.
+4. On the first stream, SimView requests screen capture. If the app is already registered, enable **DJI Goggles 3 SimView** in **System Settings → Privacy & Security → Screen & System Audio Recording**. If the list is not yet populated, macOS shows its own source picker so you can select the simulator window directly.
 5. Open your simulator. In **App / Source**, choose its name and icon, or select **Main display**, then press **Start streaming**.
 6. Wait for **Connected** and then **Streaming** to turn green. The second state is based on a confirmed frame, not only on pressing the button.
 
