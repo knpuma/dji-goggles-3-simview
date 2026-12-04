@@ -1,26 +1,30 @@
+import AppKit
 import SwiftUI
 
-let ink = Color(red:0.91, green:0.89, blue:0.83)
-let paper = Color(red:0.105, green:0.115, blue:0.120)
-let phosphor = Color(red:0.49, green:0.78, blue:0.81)
-let amber = Color(red:0.95, green:0.70, blue:0.28)
-let scope = Color(red:0.045, green:0.058, blue:0.066)
-let bone = Color(red:0.78, green:0.75, blue:0.67)
-let signalGreen = Color(red:0.38, green:0.84, blue:0.55)
-let signalRed = Color(red:0.95, green:0.42, blue:0.38)
-let warningCoral = Color(red:0.95, green:0.50, blue:0.40)
-let dial = Font.system(size:11, weight:.semibold, design:.monospaced)
+let paper = Color(red: 0.13, green: 0.13, blue: 0.14)
+let scope = Color(red: 0.09, green: 0.095, blue: 0.10)
+let amber = Color(red: 1.0, green: 0.71, blue: 0.0)
+let dial = Font.system(size: 11, weight: .medium, design: .monospaced)
+let canvasColor = Color(red: 0.957, green: 0.941, blue: 0.916)
+let textColor = Color(red: 0.09, green: 0.09, blue: 0.115)
+let mutedText = Color(red: 0.31, green: 0.31, blue: 0.34)
+let turquoise = Color(red: 0.28, green: 0.91, blue: 0.93)
+let gridColor = Color.black.opacity(0.13)
+let greenLight = Color(red: 0.21, green: 0.65, blue: 0.18)
+let redLight = Color(red: 0.78, green: 0.22, blue: 0.19)
 
 struct Mark: View {
     var body: some View {
-        Canvas { canvas,size in
-            let k=min(size.width/100,size.height/72)
-            canvas.translateBy(x:(size.width-100*k)/2,y:(size.height-72*k)/2)
-            canvas.scaleBy(x:k,y:k)
-            canvas.fill(Path(Optics.visor),with:.color(ink))
-            canvas.stroke(Path(Optics.lens),with:.color(paper),style:.init(lineWidth:3.5,lineCap:.round))
-            canvas.stroke(Path(Optics.radio),with:.color(amber),style:.init(lineWidth:5,lineCap:.round))
-        }.accessibilityHidden(true)
+        Image(systemName: "visionpro")
+            .resizable().scaledToFit().foregroundStyle(amber)
+            .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    func consoleCard() -> some View {
+        background(canvasColor, in: RoundedRectangle(cornerRadius: 9))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(gridColor, lineWidth: 0.8))
     }
 }
 
@@ -29,442 +33,339 @@ struct Console: View {
     @AppStorage("language") var language = Locale.preferredLanguages.first?.hasPrefix("es") == true ? "es" : "en"
     @State var pane = 0
     @State private var showsGuide = false
+    @State private var expanded = false
+    @State private var period = 300
+    @State private var issuesOnly = false
+    @State private var apps: [AppSource] = []
 
     init(s: Session, pane: Int = 0) {
         self.s = s
-        _pane = State(initialValue:pane)
+        _pane = State(initialValue: pane)
     }
 
-    func t(_ es:String,_ en:String) -> String { language == "es" ? es : en }
+    private func t(_ es: String, _ en: String) -> String { language == "es" ? es : en }
 
-    var phaseTitle: String {
+    private var stateTitle: String {
         switch s.phase {
-        case .idle: return t("En espera","Standby")
-        case .connecting: return t("Conectando","Connecting")
-        case .preparing: return t("Preparando vídeo","Preparing video")
-        case .awaiting: return t("Esperando imagen","Awaiting picture")
-        case .live: return s.mode == .local ? t("Prueba local activa","Local test running") : t("En directo","Live")
-        case .quiet: return t("Esperando señal","Waiting for signal")
-        case .failed: return t("Requiere atención","Needs attention")
-        case .stopped: return t("Sesión finalizada","Session ended")
+        case .idle: return t("Listo", "Ready")
+        case .stopped: return t("Detenido", "Stopped")
+        case .connecting: return t("Conectando", "Connecting")
+        case .preparing: return t("Preparando vídeo", "Preparing video")
+        case .awaiting: return t("Esperando imagen", "Awaiting picture")
+        case .live: return s.mode == .local ? t("Prueba local", "Local test") : t("En directo", "Live")
+        case .quiet: return t("Esperando señal", "Waiting for signal")
+        case .failed: return t("Revisar enlace", "Check connection")
         }
     }
-
-    private var headline: Reading? {
-        if s.phase == .stopped || s.phase == .failed { return .zero }
-        return s.history.last
-    }
-
-    private var phaseColor: Color {
-        if s.phase == .failed { return warningCoral }
-        if s.pictureConfirmed { return signalGreen }
-        if s.busy { return amber }
-        return bone
-    }
-
-    private var starting:Bool { [.connecting,.preparing,.awaiting].contains(s.phase) }
-    private var step:Int { s.phase == .awaiting ? 2 : s.phase == .preparing ? 1 : 0 }
 
     var body: some View {
-        VStack(spacing:0) {
-            header
-            Divider()
-            if pane == 0 { signal } else if pane == 1 { activity } else { credits }
-            Divider()
-            footer
-        }
-        .background(paper)
-        .foregroundStyle(ink)
-        .preferredColorScheme(.dark)
-        .frame(minWidth:980,minHeight:680)
-        .onAppear { s.watch() }
-        .sheet(isPresented:$showsGuide) { SetupGuide(language:language) }
-    }
-
-    private var header: some View {
-        HStack(spacing:12) {
-            Mark().frame(width:38,height:31)
-            VStack(alignment:.leading,spacing:1) {
-                Text("SimView").font(.system(size:24,weight:.heavy)).tracking(-1.1)
-                Text("DJI GOGGLES 3  /  SIMULATOR LINK").font(dial).foregroundStyle(bone.opacity(0.72))
-            }
-            Spacer()
-            topStatus("USB",on:s.usb,icon:"cable.connector",hint:t("Gafas detectadas por USB","Goggles detected over USB"))
-            topStatus("VIDEO",on:s.pictureConfirmed,icon:"waveform.path.ecg",hint:t("Imagen confirmada por el receptor","Picture confirmed by receiver"))
-            Button { showsGuide = true } label: {
-                Label(t("Guía","Guide"),systemImage:"questionmark.circle")
-                    .font(.system(size:12,weight:.semibold))
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(ink)
-            .padding(.horizontal,9)
-            .frame(height:28)
-            .background(scope,in:RoundedRectangle(cornerRadius:4))
-            .overlay(RoundedRectangle(cornerRadius:4).stroke(.white.opacity(0.15),lineWidth:1))
-            paneSelector
-            Picker(t("Idioma","Language"),selection:$language) {
-                Text("ES").tag("es")
-                Text("EN").tag("en")
-            }
-            .labelsHidden()
-            .frame(width:55)
-        }
-        .padding(.horizontal,24)
-        .frame(height:68)
-    }
-
-    private var footer: some View {
-        HStack(spacing:13) {
-            lamp("visionpro",s.usb,
-                 s.usb ? t("Gafas conectadas","Goggles connected") : t("Gafas desconectadas","Goggles disconnected"),
-                 t("Presencia de las DJI Goggles 3 en el bus USB del Mac.","DJI Goggles 3 presence on the Mac USB bus."))
-            Divider().frame(height:15)
-            lamp("video",s.pictureConfirmed,
-                 s.pictureConfirmed ? t("Imagen confirmada","Picture confirmed") :
-                    s.busy && s.mode != .local ? t("Esperando confirmación","Awaiting confirmation") : t("Sin transmisión","Not streaming"),
-                 t("Verde cuando el receptor confirma un fotograma reciente de esta sesión.","Green when the receiver acknowledges a recent frame from this session."))
-            Spacer()
-            Button { pane = 2 } label: {
-                Label(t("Créditos","Credits"),systemImage:"person.2")
-                    .font(.system(size:12,weight:.medium))
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(ink.opacity(0.84))
-            Text("KNPuma").font(dial).foregroundStyle(bone)
-            Text(" /  0.1.1").font(dial).foregroundStyle(.secondary)
-        }
-        .font(.system(size:12))
-        .padding(.horizontal,24)
-        .frame(height:39)
-    }
-
-    private func topStatus(_ label:String,on:Bool,icon:String,hint:String) -> some View {
-        HStack(spacing:5) {
-            Image(systemName:icon).font(.system(size:11,weight:.medium))
-            Circle().fill(on ? signalGreen : signalRed).frame(width:6,height:6)
-            Text(label).font(dial)
-        }
-        .foregroundStyle(on ? ink : bone.opacity(0.72))
-        .help(hint)
-        .accessibilityElement(children:.ignore)
-        .accessibilityLabel(label + (on ? " · " + t("activo","active") : " · " + t("inactivo","inactive")))
-    }
-
-    private var paneSelector: some View {
-        let names = [t("Señal","Signal"),t("Actividad","Activity")]
-        return HStack(spacing:12) {
-            ForEach(names.indices,id:\.self) { i in
-                let selected = pane == i
-                Button { pane = i } label: {
-                    VStack(spacing:5) {
-                        Text(names[i]).font(.system(size:12,weight:selected ? .bold : .medium))
-                        Rectangle().fill(selected ? amber : Color.clear).frame(width:34,height:2)
-                    }
-                    .frame(minWidth:58,minHeight:30)
-                    .foregroundStyle(selected ? ink : bone.opacity(0.78))
+        GeometryReader { geo in
+            let rail = max(124, min(164, geo.size.width * 0.11))
+            VStack(spacing: 0) {
+                HStack(spacing: 17) {
+                    Text("SimView").font(.system(size: 17, weight: .bold))
+                    Rectangle().fill(.white.opacity(0.55)).frame(width: 1, height: 17)
+                    Text(t("Simuladores FPV en DJI Goggles 3", "FPV Simulator Streaming to DJI Goggles 3"))
+                        .font(.system(size: 12)).foregroundStyle(.white.opacity(0.78))
+                    Spacer()
                 }
-                .buttonStyle(.plain)
-                .focusEffectDisabled()
-                .accessibilityLabel(names[i])
-                .accessibilityAddTraits(selected ? .isSelected : [])
+                .foregroundStyle(.white).padding(.leading, rail + 16)
+                .frame(height: 40).background(Color(white: 0.16))
+                HStack(spacing: 0) {
+                    sidebar.frame(width: rail)
+                    VStack(alignment: .leading, spacing: 0) {
+                        heading
+                        if pane == 0 { signal }
+                        else if pane == 1 { events.padding([.horizontal, .bottom], 18) }
+                        else { credits }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .background(canvasColor, in: RoundedRectangle(cornerRadius: 10))
+                    .foregroundStyle(textColor)
+                }
+            }
+            .background(paper)
+        }
+        .ignoresSafeArea(.container, edges: .top)
+        .frame(minWidth: 895, minHeight: 610)
+        .preferredColorScheme(.light)
+        .onAppear { s.watch() }
+        .task {
+            while !Task.isCancelled {
+                let visible = AppSource.visible()
+                if apps != visible { apps = visible }
+                do { try await Task.sleep(for: .seconds(3)) } catch { break }
             }
         }
-        .padding(.horizontal,2)
+        .sheet(isPresented: $showsGuide) { SetupGuide(language: language) }
+        .sheet(isPresented: $expanded) {
+            VStack(alignment: .trailing, spacing: 10) {
+                preview.frame(width: 800, height: 450)
+                Button(t("Cerrar", "Close")) { expanded = false }.keyboardShortcut(.cancelAction)
+            }.padding(12).background(canvasColor)
+        }
     }
 
-    private func lamp(_ symbol:String,_ on:Bool,_ text:String,_ hint:String) -> some View {
-        HStack(spacing:6) {
-            Image(systemName:symbol).font(.system(size:14))
-            Image(systemName:on ? "checkmark.circle.fill" : "xmark.circle.fill")
-                .foregroundStyle(on ? signalGreen : signalRed)
-            Text(text)
+    private var heading: some View {
+        HStack(spacing: 14) {
+            Text([t("Señal", "Signal"), t("Actividad", "Activity"), t("Créditos", "Credits")][pane])
+                .font(.system(size: 28, weight: .bold)).tracking(-0.7)
+            Rectangle().fill(gridColor).frame(width: 1, height: 22)
+            Text([t("Transmite tu simulador del Mac a las DJI Goggles 3", "Stream a simulator from your Mac to DJI Goggles 3"),
+                  t("Registro de la sesión", "Session log"), "DJI Goggles 3 SimView"][pane])
+                .font(.system(size: 13)).foregroundStyle(mutedText)
         }
-        .help(hint)
-        .accessibilityElement(children:.ignore)
-        .accessibilityLabel(text)
-        .accessibilityHint(hint)
+        .padding(.horizontal, 22).frame(height: 60)
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                Mark().frame(width: 50, height: 30)
+                Text("SimView").font(.system(size: 23, weight: .bold)).tracking(-0.6)
+            }.padding(.leading, 17).padding(.top, 23).padding(.bottom, 29)
+            nav(t("Señal", "Signal"), "dot.radiowaves.left.and.right", pane == 0 && !showsGuide) { pane = 0 }
+            nav(t("Actividad", "Activity"), "list.bullet", pane == 1 && !showsGuide) { pane = 1 }
+            nav(t("Guía", "Guide"), "book", showsGuide) { showsGuide = true }
+            Spacer()
+            nav(t("Créditos", "Credits"), "person.2", pane == 2 && !showsGuide) { pane = 2 }
+            HStack(spacing: 8) {
+                Image(systemName: "globe").foregroundStyle(.white.opacity(0.65))
+                Menu(language == "es" ? "Español" : "English") {
+                    Button("Español") { language = "es" }
+                    Button("English") { language = "en" }
+                }.menuStyle(.borderlessButton).fixedSize()
+            }.font(.system(size: 11)).padding(.leading, 17).padding(.vertical, 11)
+            Rectangle().fill(.white.opacity(0.18)).frame(height: 1).padding(.horizontal, 12)
+            HStack(spacing: 8) {
+                Circle().fill(s.phase == .failed ? redLight : (s.busy && !s.pictureConfirmed ? amber : greenLight)).frame(width: 9, height: 9)
+                Text(stateTitle).font(.system(size: 11)).lineLimit(2)
+            }.padding(16)
+        }
+        .foregroundStyle(.white).background(paper).environment(\.colorScheme, .dark)
+    }
+
+    private func nav(_ label: String, _ symbol: String, _ selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: symbol).frame(width: 19).foregroundStyle(selected ? amber : .white)
+                Text(label).font(.system(size: 14, weight: selected ? .semibold : .regular))
+                    .lineLimit(1).minimumScaleFactor(0.90)
+                Spacer(minLength: 0)
+            }.padding(.horizontal, 10).frame(height: 39)
+                .background(selected ? Color(red: 0.34, green: 0.26, blue: 0.10) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).focusEffectDisabled().padding(.horizontal, 7).padding(.bottom, 4)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var signal: some View {
-        VStack(alignment:.leading,spacing:16) {
-            HStack(alignment:.top) {
-                VStack(alignment:.leading,spacing:4) {
-                    Text(t("SEÑAL / CONTROL","SIGNAL / CONTROL")).font(dial).foregroundStyle(amber)
-                    Text(t("Lleva tu simulador a las gafas.","Bring your simulator to the goggles."))
-                        .font(.system(size:18,weight:.semibold))
+        GeometryReader { geo in
+            let inset: CGFloat = 16, gap: CGFloat = 11
+            let usable = geo.size.width - 2 * inset - gap
+            let left = floor(usable * 0.655), right = usable - left
+            let videoHeight = left * 9 / 16
+            let metricsHeight: CGFloat = 72
+            let upperHeight = videoHeight + gap + metricsHeight
+            let chartHeight = max(175, geo.size.height - upperHeight - gap - 18)
+            ScrollView {
+                VStack(alignment: .leading, spacing: gap) {
+                    HStack(alignment: .top, spacing: gap) {
+                        VStack(spacing: gap) {
+                            preview.frame(height: videoHeight)
+                            metrics.frame(height: metricsHeight)
+                        }.frame(width: left)
+                        VStack(spacing: gap) {
+                            sources
+                            connection.fixedSize(horizontal: false, vertical: true)
+                        }.frame(width: right, height: upperHeight)
+                    }
+                    HStack(spacing: gap) {
+                        SignalChart(history: s.history, period: $period, language: language)
+                            .frame(width: left)
+                        events.frame(width: right)
+                    }.frame(height: chartHeight)
                 }
-                Spacer()
-                Text(String(format:"%02d:%02d:%02d",s.elapsed/3600,s.elapsed/60%60,s.elapsed%60))
-                    .font(.system(size:18,weight:.medium,design:.monospaced)).foregroundStyle(bone)
-            }
-            HStack(alignment:.top,spacing:16) {
-                signalBoard
-                controlRail
-            }
-            if starting { progressStrip } else { eventStrip }
+                .padding(.horizontal, inset).padding(.bottom, 16)
+            }.scrollIndicators(.automatic)
         }
-        .padding(.horizontal,24)
-        .padding(.vertical,18)
     }
 
-    private var signalBoard: some View {
-        VStack(alignment:.leading,spacing:13) {
-            HStack(spacing:8) {
-                Circle().fill(phaseColor).frame(width:8,height:8)
-                Text(phaseTitle).font(.system(size:17,weight:.semibold))
-                Spacer()
-                Text(s.mode == .local ? "LOCAL" : "H.264 / 1080p")
-                    .font(dial).foregroundStyle(bone.opacity(0.75))
-            }
-            HStack(spacing:0) {
-                metric(t("FPS ENVIADOS","SENT FPS"),headline?.sent,0,ink)
-                metric(s.mode == .local ? t("FPS DECODIFICADOS","DECODED FPS") : t("FPS EN GAFAS","GOGGLES FPS"),headline?.received,0,phosphor)
-                metric("BITRATE · Mb/s",headline?.mbps,1,amber)
-            }
-            Trace(history:s.history,idle:t("La gráfica comenzará al iniciar vídeo.","The graph starts with the video signal."))
-                .frame(minHeight:170,maxHeight:.infinity)
+    private var preview: some View {
+        FlightMonitor(monitor: s.monitor, language: language, name: s.mode == .local ? t("Patrón local", "Local pattern") : s.selectedApp?.name ?? t("Pantalla principal", "Main display"),
+                      waiting: s.busy, expand: { expanded.toggle() }, expanded: expanded)
+    }
+
+    private var sources: some View {
+        VStack(alignment: .leading, spacing: 7) {
             HStack {
-                Text(t("ÚLTIMOS 60 S","LAST 60 S")).foregroundStyle(bone.opacity(0.72))
+                Text(t("Aplicación / Fuente", "App / Source")).font(.system(size: 16, weight: .bold))
                 Spacer()
-                Text("━  FPS").foregroundStyle(phosphor)
-                Text("┄  Mb/s").foregroundStyle(amber)
-            }.font(dial)
-            HStack(spacing:20) {
-                pair(t("Confirmados","Confirmed"),s.history.isEmpty ? "—" : String(s.counts.received))
-                pair(t("Descartados","Dropped"),s.mode == .local || s.history.isEmpty ? "—" : String(s.counts.dropped))
-                pair(s.mode == .local ? t("Decodificación","Decode time") : t("Tiempo en receptor","Receiver time"),s.counts.receiverMS.map { number($0,1)+" ms" } ?? "—")
-                Spacer()
+                Menu {
+                    Button { s.select(nil) } label: { Label(t("Pantalla principal", "Main display"), systemImage: "display") }
+                    ForEach(apps) { app in
+                        Button { s.select(app) } label: {
+                            if let icon = app.app.icon {
+                                Label { Text(app.name) } icon: { Image(nsImage: icon) }
+                            } else { Text(app.name) }
+                        }
+                    }
+                } label: { Image(systemName: "chevron.down") }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .accessibilityLabel(t("Elegir fuente", "Choose source")).disabled(s.busy)
             }
-        }
-        .padding(18)
-        .frame(maxWidth:.infinity,minHeight:365,maxHeight:.infinity,alignment:.topLeading)
-        .background(scope,in:RoundedRectangle(cornerRadius:6))
-        .overlay(RoundedRectangle(cornerRadius:6).stroke(.white.opacity(0.13),lineWidth:1))
-    }
-
-    private var controlRail: some View {
-        VStack(alignment:.leading,spacing:15) {
-            Text(t("FUENTE DE VÍDEO","VIDEO SOURCE")).font(dial).foregroundStyle(amber)
-            HStack(spacing:9) {
-                Image(systemName:s.selectedApp == nil ? "display" : "app.fill")
-                    .font(.system(size:16)).foregroundStyle(phosphor)
-                VStack(alignment:.leading,spacing:2) {
-                    Text(s.selectedApp?.name ?? t("Pantalla principal","Main display"))
-                        .font(.system(size:14,weight:.semibold)).lineLimit(1)
-                    Text(t("Ventana visible","Visible window")).font(.caption).foregroundStyle(.secondary)
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        source(nil).id(pid_t(0))
+                        ForEach(apps) { app in source(app).id(app.id) }
+                    }
                 }
+                .onChange(of: s.selectedApp?.id) { _, id in reader.scrollTo(id ?? 0) }
             }
-            if s.mode == .local {
-                Text(t("Señal de validación local","Local validation signal"))
-                    .font(.system(size:13)).foregroundStyle(.secondary)
-            } else {
-                SourceDropdown(session:s,language:language)
-                    .frame(maxWidth:.infinity,minHeight:29,maxHeight:29)
-                    .background(paper,in:RoundedRectangle(cornerRadius:4))
-            }
-            Divider().overlay(.white.opacity(0.12))
-            connectionPath
-            Spacer(minLength:8)
+            .frame(maxHeight: .infinity)
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(gridColor, lineWidth: 0.8))
+            .disabled(s.busy)
             Button {
                 if s.busy { s.finish() } else { Task { await s.start() } }
             } label: {
-                HStack(spacing:8) {
-                    Image(systemName:s.busy ? "stop.fill" : "play.fill")
-                    Text(s.busy ? (starting ? t("Cancelar","Cancel") : t("Detener","Stop")) : t("Transmitir","Start streaming"))
-                }
-                .font(.system(size:14,weight:.bold))
-                .frame(maxWidth:.infinity,minHeight:40,maxHeight:40)
-                .foregroundStyle(scope)
-                .background(amber,in:RoundedRectangle(cornerRadius:5))
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut(.return,modifiers:.command)
-        }
-        .padding(17)
-        .frame(width:245)
-        .frame(minHeight:365,maxHeight:.infinity,alignment:.topLeading)
-        .background(bone.opacity(0.08),in:RoundedRectangle(cornerRadius:6))
-        .overlay(RoundedRectangle(cornerRadius:6).stroke(bone.opacity(0.16),lineWidth:1))
+                Label(s.busy ? t("Detener", "Stop streaming") : t("Transmitir", "Start streaming"), systemImage: s.busy ? "stop.fill" : "play.fill")
+                    .font(.system(size: 16, weight: .bold)).frame(maxWidth: .infinity, minHeight: 37)
+                    .background(amber, in: RoundedRectangle(cornerRadius: 7))
+            }.buttonStyle(.plain).focusEffectDisabled().keyboardShortcut(.return, modifiers: .command)
+        }.padding(12).consoleCard()
     }
 
-    private var connectionPath: some View {
-        VStack(alignment:.leading,spacing:10) {
-            Text(t("RUTA DE CONEXIÓN","CONNECTION PATH")).font(dial).foregroundStyle(bone.opacity(0.68))
-            HStack(spacing:0) {
-                pathNode(icon:"desktopcomputer",title:"Mac",active:true)
-                Rectangle().fill(s.usb ? signalGreen : bone.opacity(0.22)).frame(height:1)
-                pathNode(icon:"cable.connector",title:"USB",active:s.usb)
-                Rectangle().fill(s.pictureConfirmed ? signalGreen : bone.opacity(0.22)).frame(height:1)
-                pathNode(icon:"visionpro",title:t("Gafas","Goggles"),active:s.pictureConfirmed)
-            }
-            HStack(spacing:6) {
-                Circle().fill(phaseColor).frame(width:6,height:6)
-                Text(s.detail.string(language)).font(.system(size:11)).foregroundStyle(.secondary).lineLimit(2)
-            }
-        }
-    }
-
-    private func pathNode(icon:String,title:String,active:Bool) -> some View {
-        VStack(spacing:5) {
-            Image(systemName:icon).font(.system(size:14,weight:.medium))
-                .foregroundStyle(active ? signalGreen : bone.opacity(0.55))
-            Text(title).font(.system(size:10,weight:.medium)).foregroundStyle(bone.opacity(0.82))
-        }
-        .frame(width:52)
-        .accessibilityElement(children:.combine)
-        .accessibilityLabel(title + (active ? " · " + t("activo","active") : " · " + t("inactivo","inactive")))
-    }
-
-    private var progressStrip: some View {
-        VStack(alignment:.leading,spacing:8) {
-            HStack(spacing:10) {
-                ProgressView().controlSize(.small).tint(amber)
-                Text(s.detail.string(language)).font(.system(size:13))
+    private func source(_ app: AppSource?) -> some View {
+        let selected = s.selectedApp?.id == app?.id
+        return Button { s.select(app) } label: {
+            HStack(spacing: 10) {
+                if let icon = app?.app.icon { Image(nsImage: icon).resizable().scaledToFit().frame(width: 22, height: 20) }
+                else { Image(systemName: "display").frame(width: 22) }
+                Text(app?.name ?? t("Pantalla principal", "Main display")).lineLimit(1)
                 Spacer()
-                Text("\(s.elapsed) s").font(dial).foregroundStyle(bone)
+                if selected { Image(systemName: "checkmark").fontWeight(.bold) }
             }
-            HStack(spacing:5) {
-                ForEach(0..<3) { i in
-                    VStack(alignment:.leading,spacing:3) {
-                        Rectangle().fill(i <= step ? amber : bone.opacity(0.18)).frame(height:3)
-                        Text([t("Receptor","Receiver"),t("Vídeo","Video"),t("Primera imagen","First picture")][i]).font(.caption)
-                    }
-                }
-            }
+            .padding(.horizontal, 12).frame(height: 33)
+            .background(selected ? amber.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .overlay(alignment: .bottom) { if !selected { Divider() } }
+            .overlay { if selected { RoundedRectangle(cornerRadius: 6).strokeBorder(amber, lineWidth: 1.2) } }
+            .contentShape(Rectangle())
         }
-        .padding(.top,2)
-        .accessibilityElement(children:.combine)
+        .buttonStyle(.plain).focusEffectDisabled().accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private var eventStrip: some View {
-        HStack(alignment:.top,spacing:9) {
-            Image(systemName:s.phase == .failed ? "exclamationmark.triangle.fill" : "info.circle")
-                .foregroundStyle(s.phase == .failed ? warningCoral : phosphor)
-            Text(s.phase == .idle && s.mode == .local ? t("Genera y decodifica vídeo en este Mac.","Generate and decode the pattern on this Mac.") : s.detail.string(language))
-                .font(.system(size:13)).foregroundStyle(ink.opacity(0.86))
-            Spacer()
-        }
-        .frame(minHeight:30,alignment:.topLeading)
-    }
-
-    private func number(_ n:Double,_ digits:Int) -> String {
-        n.formatted(.number.locale(Locale(identifier:language)).precision(.fractionLength(digits)))
-    }
-
-    private func metric(_ label:String,_ value:Double?,_ digits:Int,_ color:Color) -> some View {
-        VStack(alignment:.leading,spacing:0) {
-            Text(label).font(dial).foregroundStyle(bone.opacity(0.76))
-            Text(value.map { number($0,digits) } ?? "—")
-                .font(.system(size:42,weight:.medium,design:.monospaced))
-                .tracking(-2)
-                .foregroundStyle(color)
-        }
-        .frame(maxWidth:.infinity,alignment:.leading)
-    }
-
-    private func pair(_ caption:String,_ value:String) -> some View {
-        VStack(alignment:.leading,spacing:4) {
-            Text(caption).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.system(size:15,weight:.semibold,design:.monospaced))
-        }
-    }
-
-    private var activity: some View {
-        VStack(alignment:.leading,spacing:16) {
-            HStack(alignment:.firstTextBaseline) {
-                VStack(alignment:.leading,spacing:4) {
-                    Text(t("ACTIVIDAD","ACTIVITY")).font(dial).foregroundStyle(amber)
-                    Text(t("Registro de la sesión","Session log")).font(.system(size:22,weight:.semibold))
-                }
+    private var connection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(t("Conexión", "Connection")).font(.system(size: 16, weight: .bold))
                 Spacer()
-                Text("\(s.entries.count) " + t("eventos","events")).font(dial).foregroundStyle(bone)
+                Text("DJI Goggles 3").font(.caption).foregroundStyle(mutedText)
+            }
+            HStack(spacing: 8) {
+                indicator(s.usb, t("Conectado", "Connected"), symbol: "visionpro")
+                indicator(s.pictureConfirmed, t("Transmitiendo", "Streaming"), symbol: "video")
+            }
+            if s.busy && !s.pictureConfirmed || s.phase == .failed {
+                Text(s.detail.string(language) + (s.busy ? " · \(s.elapsed) s" : ""))
+                    .font(.system(size: 11)).foregroundStyle(mutedText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }.padding(12).consoleCard()
+    }
+
+    private func indicator(_ active: Bool, _ label: String, symbol: String) -> some View {
+        let color = active ? greenLight : redLight
+        return VStack(spacing: 5) {
+            Image(systemName: symbol).font(.system(size: 24, weight: .medium))
+                .frame(height: 27)
+            Text(label).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+        }
+        .foregroundStyle(textColor)
+        .frame(maxWidth: .infinity, minHeight: 65)
+        .background(color.opacity(0.055), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(color.opacity(0.28)))
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: active ? "checkmark.circle.fill" : "xmark.circle.fill")
+                .font(.system(size: 13)).symbolRenderingMode(.palette)
+                .foregroundStyle(.white, color).padding(5)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(active ? t("Sí", "Yes") : t("No", "No"))
+    }
+
+    private var metrics: some View {
+        let value = s.busy ? s.history.last ?? .zero : .zero
+        return HStack(spacing: 0) {
+            metric(t("FPS enviados", "Sent FPS"), value.sent, "FPS")
+            rule
+            metric(s.mode == .local ? t("FPS locales", "Local FPS") : t("FPS en gafas", "Goggles FPS"), value.received, "FPS")
+            rule
+            metric("Bitrate", value.mbps, "Mbps")
+            rule
+            metric(t("Tiempo en receptor", "Receiver time"), s.busy ? s.counts.receiverMS : 0, "ms")
+        }.padding(.vertical, 12).background(Color(white: 0.175), in: RoundedRectangle(cornerRadius: 7))
+    }
+
+    private var rule: some View { Rectangle().fill(.white.opacity(0.34)).frame(width: 1) }
+
+    private func metric(_ label: String, _ value: Double?, _ unit: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label).font(.system(size: 11, weight: .semibold)).lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value.map { $0.formatted(.number.locale(Locale(identifier: language)).precision(.fractionLength(1))) } ?? "—")
+                    .font(.system(size: 27, weight: .bold)).monospacedDigit().foregroundStyle(turquoise)
+                Text(unit).font(.system(size: 10))
+            }.lineLimit(1).minimumScaleFactor(0.75)
+        }.foregroundStyle(.white).padding(.horizontal, 10).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var events: some View {
+        let rows = issuesOnly ? s.entries.filter { $0.attention } : s.entries
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Image(systemName: "list.bullet").foregroundStyle(amber)
+                Text(t("Actividad", "Activity")).font(.system(size: 16, weight: .bold))
+                Spacer()
+                Menu(issuesOnly ? t("Avisos", "Alerts") : t("Todos", "All events")) {
+                    Button(t("Todos los eventos", "All events")) { issuesOnly = false }
+                    Button(t("Solo avisos", "Alerts only")) { issuesOnly = true }
+                }.menuStyle(.borderlessButton).fixedSize().font(.system(size: 11))
+            }
+            Divider()
+            if rows.isEmpty {
+                Text(issuesOnly ? t("Sin avisos", "No alerts") : t("Sin eventos de sesión", "No session events"))
+                    .font(.system(size: 12)).foregroundStyle(mutedText).padding(.vertical, 7)
             }
             ScrollView {
-                LazyVStack(alignment:.leading,spacing:0) {
-                    if s.entries.isEmpty {
-                        Text(t("Los eventos aparecerán cuando inicies una sesión.","Events will appear when you start a session."))
-                            .foregroundStyle(.secondary).padding(.vertical,24)
-                    }
-                    ForEach(s.entries) { e in
-                        HStack(alignment:.top,spacing:14) {
-                            Circle().fill(amber).frame(width:6,height:6).padding(.top,5)
-                            Text(e.time,style:.time).font(dial).foregroundStyle(bone.opacity(0.7)).frame(width:62,alignment:.leading)
-                            Text(e.message.string(language)).font(.system(size:13))
-                            Spacer()
-                        }
-                        .padding(.vertical,11)
-                        Divider().overlay(.white.opacity(0.10))
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(rows) { entry in
+                        HStack(alignment: .firstTextBaseline, spacing: 7) {
+                            Image(systemName: entry.attention ? "exclamationmark.circle.fill" : "info.circle")
+                                .foregroundStyle(entry.attention ? redLight : mutedText)
+                            Text(entry.time.formatted(date: .omitted, time: .standard)).monospacedDigit()
+                                .font(.system(size: 10)).foregroundStyle(mutedText)
+                            Text(entry.message.string(language)).font(.system(size: 12))
+                        }.padding(.vertical, 7)
+                        Divider()
                     }
                 }
             }
-            .padding(16)
-            .background(scope,in:RoundedRectangle(cornerRadius:6))
-            .overlay(RoundedRectangle(cornerRadius:6).stroke(.white.opacity(0.13),lineWidth:1))
-        }
-        .padding(24)
-        .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
+        }.padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).consoleCard()
     }
 
     private var credits: some View {
-        HStack(alignment:.top,spacing:34) {
-            VStack(alignment:.leading,spacing:15) {
-                Mark().frame(width:88,height:58)
-                Text("DJI Goggles 3 SimView").font(.system(size:28,weight:.heavy))
-                Text(t("Transmisión del simulador del Mac a tus gafas FPV.","Stream your Mac simulator to your FPV goggles."))
-                    .font(.system(size:16)).foregroundStyle(bone)
+        VStack(alignment: .leading, spacing: 8) {
+            Mark().frame(width: 64, height: 40)
+            Text("Roberto Muñoz").font(.system(size: 25, weight: .bold))
+            Text("KNPuma").font(.headline)
+            Text(t("Proyecto independiente de código abierto con licencia MIT.", "Independent open-source project under the MIT license."))
+            Link(t("Código fuente en GitHub", "Source code on GitHub"), destination: URL(string: "https://github.com/knpuma/dji-goggles-3-simview")!)
+            if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+                Text("SimView \(version)").font(.caption).foregroundStyle(mutedText)
             }
-            Divider()
-            VStack(alignment:.leading,spacing:10) {
-                Text(t("AUTORÍA","AUTHORSHIP")).font(dial).foregroundStyle(amber)
-                Text("Roberto Muñoz").font(.system(size:22,weight:.bold))
-                Text("KNPuma").font(.system(size:15,weight:.semibold,design:.monospaced)).foregroundStyle(phosphor)
-                Text(t("Proyecto independiente de código abierto. Licencia MIT.","Independent open-source project. MIT license."))
-                    .font(.system(size:13)).foregroundStyle(.secondary)
-                Link(t("Código fuente en GitHub","Source code on GitHub"),destination:URL(string:"https://github.com/knpuma/dji-goggles-3-simview")!)
-                    .foregroundStyle(ink)
-            }
-            Spacer()
-        }
-        .padding(34)
-        .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
-    }
-}
-
-struct Trace: View {
-    let history:[Reading]
-    let idle:String
-    var body: some View {
-        Canvas { ctx,s in
-            let rect = CGRect(x:31,y:9,width:s.width-68,height:max(1,s.height-21))
-            let fpsMax = max(100.0, ceil((history.map(\.received).max() ?? 0)/25)*25)
-            let rateMax = max(20.0, ceil((history.map(\.mbps).max() ?? 0)/10)*10)
-            for i in 0...4 {
-                let f = Double(i)/4, y = rect.maxY-rect.height*f
-                var line = Path(); line.move(to:.init(x:rect.minX,y:y)); line.addLine(to:.init(x:rect.maxX,y:y))
-                ctx.stroke(line,with:.color(.white.opacity(0.16)),lineWidth:1)
-                if i%2 == 0 {
-                    ctx.draw(Text(String(Int(fpsMax*f))).font(dial).foregroundColor(phosphor),at:.init(x:rect.minX-5,y:y),anchor:.trailing)
-                    ctx.draw(Text(String(Int(rateMax*f))).font(dial).foregroundColor(amber),at:.init(x:rect.maxX+5,y:y),anchor:.leading)
-                }
-            }
-            for i in 0...6 {
-                let x=rect.minX+rect.width*CGFloat(i)/6
-                var p=Path(); p.move(to:.init(x:x,y:rect.minY)); p.addLine(to:.init(x:x,y:rect.maxY))
-                ctx.stroke(p,with:.color(.white.opacity(0.15)),style:StrokeStyle(lineWidth:0.6,dash:[2,4]))
-            }
-            if history.isEmpty {
-                ctx.draw(Text(idle).font(.callout).foregroundColor(.white.opacity(0.8)),at:.init(x:rect.midX,y:rect.midY-13))
-            }
-            for bitrate in [false,true] {
-                var path=Path()
-                for (i,p) in history.enumerated() {
-                    let v = bitrate ? p.mbps/rateMax : p.received/fpsMax
-                    let point=CGPoint(x:rect.minX+rect.width*CGFloat(60-history.count+i)/59,y:rect.maxY-rect.height*v)
-                    if i==0 { path.move(to:point) } else { path.addLine(to:point) }
-                }
-                ctx.stroke(path,with:.color(bitrate ? amber:phosphor),style:StrokeStyle(lineWidth:2,dash:bitrate ? [5,3]:[]))
-            }
-        }
-        .accessibilityHidden(true)
+        }.padding(22).frame(maxWidth: .infinity, alignment: .leading).consoleCard().padding(.horizontal, 16)
     }
 }

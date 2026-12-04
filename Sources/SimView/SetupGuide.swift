@@ -7,8 +7,8 @@ struct SetupGuide: View {
     @Environment(\.dismiss) private var dismiss
     @State private var captureAllowed = CGPreflightScreenCaptureAccess()
 
-    private let green = Color(red: 0.36, green: 0.83, blue: 0.53)
-    private let red = Color(red: 0.95, green: 0.45, blue: 0.42)
+    private let green = Color(red: 0.12, green: 0.46, blue: 0.18)
+    private let red = redLight
 
     private func t(_ es: String, _ en: String) -> String {
         language == "es" ? es : en
@@ -31,8 +31,8 @@ struct SetupGuide: View {
                          title: t("Conecta las DJI Goggles 3", "Connect the DJI Goggles 3"),
                          text: t("Enciende las gafas y conéctalas directamente al Mac con un cable USB de datos. Déjalas desbloqueadas y despiertas durante la conexión.",
                                  "Power on the goggles and connect them directly to the Mac with a USB data cable. Keep them unlocked and awake while connecting."),
-                         detail: t("El indicador inferior «Gafas conectadas» confirma solo la presencia USB.",
-                                   "The bottom “Goggles connected” indicator confirms USB presence only."))
+                         detail: t("En el panel Conexión, «Conectado» se pone verde cuando el Mac detecta las gafas.",
+                                   "In the Connection panel, “Connected” turns green when the Mac detects the goggles."))
 
                     step(number: "2",
                          title: t("Deja preparado el receptor", "Prepare the receiver"),
@@ -50,8 +50,8 @@ struct SetupGuide: View {
 
                     step(number: "4",
                          title: t("Elige la fuente y transmite", "Choose a source and stream"),
-                         text: t("Abre el simulador, selecciónalo en Fuente de vídeo y pulsa Transmitir. La secuencia normal es Conectando → Preparando vídeo → Imagen confirmada.",
-                                 "Open the simulator, select it under Video source, and click Start streaming. The normal sequence is Connecting → Preparing video → Picture confirmed."),
+                         text: t("Abre el simulador, selecciónalo en Aplicación / Fuente y pulsa Transmitir. «Transmitiendo» se pone verde cuando las gafas confirman que reciben vídeo.",
+                                 "Open the simulator, select it under App / Source, and click Start streaming. “Streaming” turns green when the goggles confirm they are receiving video."),
                          detail: t("La primera imagen puede tardar unos segundos. No pulses Transmitir varias veces mientras aparece «Esperando imagen».",
                                    "The first picture can take a few seconds. Do not press Start streaming repeatedly while “Awaiting picture” is shown."))
 
@@ -73,9 +73,9 @@ struct SetupGuide: View {
             .frame(height: 52)
         }
         .frame(width: 620, height: 680)
-        .background(paper)
-        .foregroundStyle(ink)
-        .preferredColorScheme(.dark)
+        .background(canvasColor)
+        .foregroundStyle(textColor)
+        .preferredColorScheme(.light)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             captureAllowed = CGPreflightScreenCaptureAccess()
         }
@@ -118,7 +118,7 @@ struct SetupGuide: View {
                 Text(title).font(.system(size: 14, weight: .semibold))
                 Text(text)
                     .font(.system(size: 13))
-                    .foregroundStyle(ink.opacity(0.86))
+                    .foregroundStyle(textColor)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(detail)
                     .font(.system(size: 12))
@@ -128,8 +128,8 @@ struct SetupGuide: View {
         }
         .padding(15)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(scope, in: RoundedRectangle(cornerRadius: 5))
-        .overlay(RoundedRectangle(cornerRadius: 5).stroke(.white.opacity(0.12), lineWidth: 1))
+        .background(.white.opacity(0.32), in: RoundedRectangle(cornerRadius: 5))
+        .overlay(RoundedRectangle(cornerRadius: 5).stroke(gridColor, lineWidth: 1))
     }
 
     private var permissionCard: some View {
@@ -158,7 +158,7 @@ struct SetupGuide: View {
             .buttonStyle(.borderless)
         }
         .padding(15)
-        .background(scope, in: RoundedRectangle(cornerRadius: 5))
+        .background(.white.opacity(0.32), in: RoundedRectangle(cornerRadius: 5))
         .overlay(RoundedRectangle(cornerRadius: 5).stroke((captureAllowed ? green : red).opacity(0.38), lineWidth: 1))
     }
 
@@ -174,7 +174,7 @@ struct SetupGuide: View {
         }
         .padding(15)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(scope.opacity(0.72), in: RoundedRectangle(cornerRadius: 5))
-        .overlay(RoundedRectangle(cornerRadius: 5).stroke(.white.opacity(0.10), lineWidth: 1))
+        .background(.white.opacity(0.32), in: RoundedRectangle(cornerRadius: 5))
+        .overlay(RoundedRectangle(cornerRadius: 5).stroke(gridColor, lineWidth: 1))
     }
 }

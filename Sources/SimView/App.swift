@@ -6,7 +6,7 @@ struct PlayerApp: App {
     var body: some Scene {
         Window("DJI Goggles 3 SimView",id:"console") {
             Console(s:model).onDisappear { model.finish() }
-        }.defaultSize(width:930,height:660)
+        }.windowStyle(.hiddenTitleBar).defaultSize(width:1130,height:800)
     }
 }
 
@@ -49,10 +49,10 @@ struct PlayerApp: App {
                     let store = UserDefaults(suiteName:"SimView-QA-"+lang)!
                     store.set(lang,forKey:"language")
                     let model = screen == "signal" ? s : Session()
-                    let view = Console(s:model,pane:screen == "credits" ? 2 : 0).defaultAppStorage(store).frame(width:930,height:660)
+                    let view = Console(s:model,pane:screen == "credits" ? 2 : 0).defaultAppStorage(store).frame(width:1130,height:800)
                     let host = NSHostingView(rootView:view)
                     host.appearance = NSAppearance(named:.darkAqua)
-                    let window=NSWindow(contentRect:NSRect(x:0,y:0,width:930,height:660),styleMask:[.borderless],backing:.buffered,defer:false)
+                    let window=NSWindow(contentRect:NSRect(x:0,y:0,width:1130,height:800),styleMask:[.borderless],backing:.buffered,defer:false)
                     window.contentView=host
                     host.layoutSubtreeIfNeeded(); window.display()
                     guard let rep=host.bitmapImageRepForCachingDisplay(in:host.bounds) else { exit(2) }

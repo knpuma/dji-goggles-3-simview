@@ -10,11 +10,11 @@ Emisor de vídeo para simuladores FPV en Mac. Elige el simulador entre las aplic
 
 ## Conexión y permisos
 
-1. Descarga la versión preliminar para Apple Silicon y macOS 14 o posterior. Descomprime la app, muévela a Aplicaciones y ábrela. Tiene firma local. La notarización de Apple está pendiente.
-2. Enciende las DJI Goggles 3, conéctalas con un cable USB de datos y desbloquea el Mac. Si macOS pregunta por el accesorio, pulsa **Permitir**. **Gafas conectadas** confirma que el Mac las detecta por USB.
+1. Descarga SimView 0.2.3 para Apple Silicon y macOS 14 o posterior. Descomprime la app, muévela a Aplicaciones y ábrela. Tiene firma local. La notarización de Apple está pendiente.
+2. Enciende las DJI Goggles 3, conéctalas con un cable USB de datos y desbloquea el Mac. Si macOS pregunta por el accesorio, pulsa **Permitir**. Una marca verde junto a **Conectado** indica que el Mac las detecta por USB.
 3. El receptor compatible Eyepiece v1 debe estar instalado previamente en las gafas. SimView activa su modo USB temporal y vuelve a iniciar automáticamente el receptor instalado; no redistribuye sus archivos de terceros. Si no está disponible, la app lo indica antes de empezar a capturar.
 4. En **Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y del audio del sistema**, activa **DJI Goggles 3 SimView**. Si falta, pulsa **+** y elige la app. Si macOS lo solicita, cierra SimView y vuelve a abrirla. En esta compilación, **Guía de conexión** muestra el estado del permiso y permite abrir los ajustes. [Guía de permisos de Apple](https://support.apple.com/es-es/guide/mac-help/mchld6aa7d23/mac)
-5. Abre el simulador, elige su nombre e icono en **Fuente de vídeo** y pulsa **Transmitir**. Elige **Pantalla principal** para compartir el escritorio. **Imagen confirmada** significa que el receptor ha confirmado un fotograma reciente de esta sesión.
+5. Abre el simulador, elige su nombre e icono en **Fuente de vídeo** y pulsa **Transmitir**. Elige **Pantalla principal** para compartir el escritorio. Una marca verde junto a **Transmitiendo** indica que el receptor ha confirmado un fotograma reciente de esta sesión.
 
 Durante el arranque verás si la app está buscando el receptor, preparando el vídeo o esperando la primera imagen. Puedes cancelar o detener la sesión. El indicador de vídeo vuelve a rojo al pasar cuatro segundos sin confirmaciones nuevas. Un escritorio estático puede generar pocos fotogramas.
 
@@ -41,7 +41,7 @@ La app y el ZIP se generan en `dist/`. La prueba de integración requiere Python
 python3 scripts/test_delayed_receiver.py "$(swift build -c release --show-bin-path)/SimView"
 ```
 
-Las pruebas locales cubren la codificación, la decodificación y el intercambio con un receptor simulado que demora once segundos la primera confirmación válida. La validación física con las DJI Goggles 3 alcanzó **Imagen confirmada** con 60 FPS enviados / 60 confirmados y 2,6 ms de tiempo reportado por el receptor en la prueba optimizada. Un segundo ciclo real alcanzó 58 enviados, 58 confirmados y 2,7 ms en el receptor. Ese intervalo no es la latencia completa de las gafas. El receptor ya estaba instalado en las gafas y SimView gestionó el ciclo del puente USB.
+Las pruebas locales cubren la codificación, la decodificación y el intercambio con un receptor simulado que demora once segundos la primera confirmación válida. Una sesión real con las DJI Goggles 3 alcanzó **Transmitiendo** y el usuario observó un movimiento fluido después de aparecer la primera imagen. Esa sesión no produjo una medición independiente de FPS o latencia dentro de las lentes. El tiempo del receptor no representa la latencia completa de las gafas.
 
 ## Créditos
 

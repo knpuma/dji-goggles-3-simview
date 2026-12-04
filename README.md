@@ -10,11 +10,11 @@ Native Mac video sender for FPV simulators. Choose your simulator from a list of
 
 ## Setup and permissions
 
-1. Download the Apple Silicon preview for macOS 14 or newer from Releases. Unzip the app, move it to Applications and open it. This preview has a local ad-hoc signature. Apple notarization is pending.
-2. Power on the DJI Goggles 3 and connect them with a USB data cable. Unlock your Mac and choose **Allow** if macOS asks about the accessory. **Goggles connected** confirms USB detection.
+1. Download SimView 0.2.3 for Apple Silicon and macOS 14 or newer from Releases. Unzip the app, move it to Applications and open it. This preview has a local ad-hoc signature. Apple notarization is pending.
+2. Power on the DJI Goggles 3 and connect them with a USB data cable. Unlock your Mac and choose **Allow** if macOS asks about the accessory. A green check next to **Connected** confirms USB detection.
 3. A compatible Eyepiece v1 receiver must already be installed on the goggles. SimView activates their temporary USB service mode and starts the installed receiver automatically; it does not redistribute third-party receiver files. If the receiver is unavailable, the app explains that before capture begins.
 4. In **System Settings → Privacy & Security → Screen & System Audio Recording**, enable **DJI Goggles 3 SimView**. If it is missing, click **+** and select the app. Quit and reopen SimView if macOS requests it. In this build, **Setup guide** shows the current permission and opens the settings. [Apple’s permission guide](https://support.apple.com/guide/mac-help/mchld6aa7d23/mac)
-5. Open your simulator, select its name and icon under **Video source**, then click **Start streaming**. Choose **Main display** to share the desktop. **Picture confirmed** means the receiver acknowledged a recent frame from this session.
+5. Open your simulator, select its name and icon under **Video source**, then click **Start streaming**. Choose **Main display** to share the desktop. A green check next to **Streaming** means the receiver acknowledged a recent frame from this session.
 
 Connection, video preparation and first-picture confirmation have distinct on-screen states. Cancel during startup or stop during playback. A short silence can also occur on a static desktop.
 
@@ -43,7 +43,7 @@ The output app and ZIP are in `dist/`. The integration check uses Python 3 and F
 python3 scripts/test_delayed_receiver.py "$(swift build -c release --show-bin-path)/SimView"
 ```
 
-Release validation covers local encode/decode and the wire format against a simulated receiver that withholds feedback for eleven seconds. Physical validation with DJI Goggles 3 reached **Picture confirmed** at 60 sent / 60 confirmed FPS and 2.6 ms receiver time in the optimized smoke run. A second live reconnect reached 58 sent / 58 confirmed FPS and 2.7 ms receiver time. The measured receiver interval is not glass-to-glass latency. The receiver was already installed on the goggles; SimView handled its USB bridge lifecycle.
+Release validation covers local encode/decode and the wire format against a simulated receiver that withholds feedback for eleven seconds. A live session with DJI Goggles 3 reached **Streaming** and the user reported fluid movement after the first picture appeared. The measured receiver interval is not glass-to-glass latency, and this session did not produce an independent lens-side FPS or latency measurement.
 
 ## Credits
 

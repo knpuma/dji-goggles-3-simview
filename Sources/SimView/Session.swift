@@ -7,6 +7,11 @@ enum Phase { case idle, connecting, preparing, awaiting, live, quiet, stopped, f
 struct Entry: Identifiable {
     let id = UUID(), time = Date()
     let message: Phrase
+    let attention: Bool
+}
+
+@MainActor final class MonitorImage: ObservableObject {
+    @Published var frame: CGImage?
 }
 
 func gogglesDetected() -> Bool {
@@ -25,6 +30,7 @@ func gogglesDetected() -> Bool {
 }
 
 @MainActor final class Session: ObservableObject {
+    let monitor = MonitorImage()
     @Published var mode = Mode.desktop
     @Published var phase = Phase.idle
     @Published var usb = false
@@ -61,7 +67,11 @@ func gogglesDetected() -> Bool {
             }
         }
     }
-    func log(_ m: Phrase) { detail = m; entries.insert(Entry(message: m), at: 0); entries = Array(entries.prefix(80)) }
+    func log(_ m: Phrase) {
+        detail = m
+        entries.insert(Entry(message: m, attention: phase == .failed || phase == .quiet), at: 0)
+        entries = Array(entries.prefix(80))
+    }
     private func tick() {
         usb = gogglesDetected()
         guard busy else {
@@ -73,7 +83,7 @@ func gogglesDetected() -> Bool {
             history.append(Reading(sent: previous.sent * factor,
                                    received: previous.received * factor,
                                    mbps: previous.mbps * factor))
-            history = Array(history.suffix(60))
+            history = Array(history.suffix(300))
             graphTailTicks += 1
             return
         }
@@ -82,7 +92,7 @@ func gogglesDetected() -> Bool {
         let seconds = t-lastSample
         guard seconds >= 0.1 else { return }
         history.append(Reading(values, since: prior, seconds: seconds))
-        history = Array(history.suffix(60)); counts = values
+        history = Array(history.suffix(300)); counts = values
         if values.received > prior.received {
             lastReceipt = values.confirmedAt ?? t
             if phase != .live {
@@ -148,6 +158,12 @@ func gogglesDetected() -> Bool {
                 Task { @MainActor in self?.fail(Phrase("El envío de vídeo se ha interrumpido.", "Video delivery was interrupted."),id) }
             })
             encoder = video
+            let monitorFrames = MonitorFrames { [weak self] frame in
+                Task { @MainActor in
+                    guard let self, self.token == id else { return }
+                    self.monitor.frame = frame
+                }
+            }
             if selected == .desktop {
                 log(Phrase("Preparando la fuente seleccionada.", "Preparing the selected source."))
                 let filter: SCContentFilter
@@ -169,7 +185,7 @@ func gogglesDetected() -> Bool {
                 config.preservesAspectRatio = true; config.scalesToFit = true; config.showsCursor = true
                 config.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
                 config.minimumFrameInterval = CMTime(value: 1, timescale: Int32(captureRate))
-                let output = WindowCapture(video) { [weak self] _ in
+                let output = WindowCapture(video, monitor: monitorFrames) { [weak self] _ in
                     Task { @MainActor in self?.fail(Phrase("macOS ha detenido la captura.", "macOS stopped screen capture."),id) }
                 }
                 let stream = SCStream(filter: filter, configuration: config, delegate: output)
@@ -183,7 +199,11 @@ func gogglesDetected() -> Bool {
                     let clock = ContinuousClock(), start = ContinuousClock.now
                     while !Task.isCancelled {
                         do {
-                            try autoreleasepool { video.submit(try pattern(i), pts: CMTime(value: Int64(i), timescale: Int32(captureRate))) }
+                            try autoreleasepool {
+                                let frame = try pattern(i)
+                                video.submit(frame, pts: CMTime(value: Int64(i), timescale: Int32(captureRate)))
+                                monitorFrames.offer(frame)
+                            }
                             i += 1
                             try await clock.sleep(until: max(clock.now, start.advanced(by: .milliseconds(i*10))))
                         } catch {
@@ -203,7 +223,7 @@ func gogglesDetected() -> Bool {
     private func fail(_ why: Phrase, _ id: UUID) { if token == id { finish(why, failed: true) } }
     func finish(_ message: Phrase = Phrase("Sesión finalizada.", "Session ended."), failed: Bool = false) {
         guard busy else { return }
-        token = UUID(); generator?.cancel(); generator = nil
+        token = UUID(); monitor.frame = nil; generator?.cancel(); generator = nil
         socket?.stop(); socket = nil
         bridgeKeepAlive?.cancel(); bridgeKeepAlive = nil
         let closingBridge = bridge; bridge = nil

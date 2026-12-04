@@ -1,16 +1,46 @@
 import ScreenCaptureKit
 import Foundation
 import CoreVideo
+import CoreImage
+
+// Keep preview rendering off the encoder's delivery queue. At most one surface
+// is retained for preview and a busy renderer simply skips the next sample.
+final class MonitorFrames {
+    private let gate = DispatchSemaphore(value: 1)
+    private let queue = DispatchQueue(label: "simview.monitor", qos: .utility)
+    private let context = CIContext(options: [.cacheIntermediates: false])
+    private var nextFrame = 0.0
+    private let display: (CGImage) -> Void
+
+    init(display: @escaping (CGImage) -> Void) { self.display = display }
+
+    func offer(_ surface: CVPixelBuffer) {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now >= nextFrame, gate.wait(timeout: .now()) == .success else { return }
+        nextFrame = now + 0.125
+        queue.async { [self] in
+            defer { gate.signal() }
+            let image = CIImage(cvPixelBuffer: surface)
+            let scale = min(1, 960 / image.extent.width)
+            let preview = image.transformed(by: .init(scaleX: scale, y: scale))
+            if let frame = context.createCGImage(preview, from: preview.extent) { display(frame) }
+        }
+    }
+}
 
 final class WindowCapture: NSObject, SCStreamDelegate, SCStreamOutput {
     private let codec: Encoder
     private let onEnd: (String) -> Void
-    init(_ codec: Encoder, stopped: @escaping (String) -> Void) { self.codec = codec; onEnd = stopped }
+    private let monitor: MonitorFrames
+    init(_ codec: Encoder, monitor: MonitorFrames, stopped: @escaping (String) -> Void) {
+        self.codec = codec; self.monitor = monitor; onEnd = stopped
+    }
     func stream(_ stream: SCStream, didOutputSampleBuffer sample: CMSampleBuffer, of type: SCStreamOutputType) {
         guard type == .screen, CMSampleBufferDataIsReady(sample), let surface = sample.imageBuffer,
               let states = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false) as? [[SCStreamFrameInfo:Any]],
               states.first?[.status] as? Int == SCFrameStatus.complete.rawValue else { return }
         codec.submit(surface, pts: CMSampleBufferGetPresentationTimeStamp(sample))
+        monitor.offer(surface)
     }
     func stream(_ stream: SCStream, didStopWithError error: Error) { onEnd(error.localizedDescription) }
 }

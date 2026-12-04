@@ -19,6 +19,6 @@ let package = Package(name: "SimView", platforms: [.macOS(.v14)],
                 ])
             ]
         ),
-        .executableTarget(name: "SimView", dependencies: ["SimViewUSB"]),
+        .executableTarget(name: "SimView", dependencies: ["SimViewUSB"], resources: [.copy("Artwork/FlightCourse.jpg")]),
         .testTarget(name:"SimViewTests",dependencies:["SimView"])
     ])
