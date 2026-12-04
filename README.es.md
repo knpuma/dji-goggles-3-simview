@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.3.2/SimView-macOS-arm64.zip"><strong>Descargar v0.3.2</strong></a> ·
-  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.3.2">Notas de la versión</a> ·
+  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.3.3/SimView-macOS-arm64.zip"><strong>Descargar v0.3.3</strong></a> ·
+  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.3.3">Notas de la versión</a> ·
   <a href="https://knpuma.github.io/dji-goggles-3-simview/">Web del proyecto</a>
 </p>
 
@@ -38,7 +38,7 @@ El panel de telemetría muestra FPS enviados, FPS confirmados, bitrate, tiempo e
 
 | | |
 | --- | --- |
-| Versión | **0.3.2** |
+| Versión | **0.3.3** |
 | Mac | Apple Silicon |
 | macOS | 14 o posterior |
 | Vídeo | H.264 · 1080p · VideoToolbox / codificación con aceleración de GPU |
@@ -47,8 +47,8 @@ El panel de telemetría muestra FPS enviados, FPS confirmados, bitrate, tiempo e
 
 ## Descarga
 
-- **[Descargar SimView 0.3.2 para Apple Silicon](https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.3.2/SimView-macOS-arm64.zip)**
-- [Ver la versión completa y sus hashes](https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.3.2)
+- **[Descargar SimView 0.3.3 para Apple Silicon](https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.3.3/SimView-macOS-arm64.zip)**
+- [Ver la versión completa y sus hashes](https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.3.3)
 - [Abrir la web bilingüe del proyecto](https://knpuma.github.io/dji-goggles-3-simview/)
 
 Esta versión tiene una firma local y todavía no está notarizada por Apple. macOS puede pedirte confirmar el primer arranque en **Ajustes del Sistema → Privacidad y seguridad**.
