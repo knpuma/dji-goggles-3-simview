@@ -64,12 +64,6 @@ Esta versión tiene una firma local y todavía no está notarizada por Apple. ma
 
 La primera imagen puede tardar varios segundos mientras arranca el receptor. SimView informa de cada fase en el registro de actividad para que la espera sea visible y no parezca que el botón se ha quedado bloqueado.
 
-## Qué miden los contadores
-
-Los FPS enviados cuentan los fotogramas codificados entregados al enlace. Los FPS confirmados cuentan los fotogramas reconocidos por el receptor durante el intervalo de muestreo. El bitrate son los datos H.264 en Mb/s decimales. El tiempo en receptor es el intervalo entre la recepción y la presentación que comunica el receptor; no es una medición completa de latencia de las gafas. La gráfica conserva las últimas 60 muestras y vuelve a cero al detener la transmisión.
-
-El perfil apunta a 40 Mb/s a 1080p/100 Hz, desactiva la reordenación de frames y limita el encoder a dos frames en vuelo. Una pantalla estática puede utilizar muchos menos bits porque H.264 necesita menos datos cuando la imagen no cambia; es normal y deja margen para las escenas del simulador sin crear una cola que aumente la latencia.
-
 ## Compilar y verificar
 
 Usa el SDK de macOS 14 o posterior y Swift 5.9 o posterior:
@@ -86,8 +80,6 @@ La app y el ZIP se generan en `dist/`. La prueba de integración requiere Python
 ```sh
 python3 scripts/test_delayed_receiver.py "$(swift build -c release --show-bin-path)/SimView"
 ```
-
-Las pruebas automáticas cubren la codificación, la decodificación y el formato de red frente a un receptor simulado que retrasa la primera confirmación válida. Las etiquetas de telemetría se limitan deliberadamente a valores medidos por el Mac y por el receptor; SimView no afirma medir de forma independiente los FPS dentro de las lentes ni la latencia completa de extremo a extremo.
 
 ## Créditos
 

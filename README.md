@@ -64,12 +64,6 @@ This release is locally signed and is not notarized by Apple yet. macOS may ask 
 
 The first picture can take several seconds while the receiver starts. SimView reports each stage in the activity feed so the delay is visible instead of looking like a frozen button.
 
-## Measurements
-
-Sent FPS counts encoded frames delivered to the link. Confirmed FPS counts frames acknowledged by the receiver over the sampling interval. Bitrate is the H.264 payload in decimal Mb/s. Receiver time is the interval from receipt to presentation reported by the receiver; it is not a full glass-to-glass latency measurement. The graph keeps the latest 60 samples and falls back to zero when streaming stops.
-
-The streaming profile targets 40 Mb/s at 1080p/100 Hz, disables frame reordering and limits the encoder to two frames in flight. A static desktop can use far fewer bits because H.264 needs less data when the image does not change; this is expected and preserves headroom for simulator scenes without building a latency queue.
-
 ## Build and verify
 
 Use the macOS 14+ SDK with Swift 5.9 or newer:
@@ -86,8 +80,6 @@ The app and ZIP are generated in `dist/`. The integration check uses Python 3 an
 ```sh
 python3 scripts/test_delayed_receiver.py "$(swift build -c release --show-bin-path)/SimView"
 ```
-
-The automated checks cover local encode/decode and the wire format against a simulated receiver that delays its first valid confirmation. The telemetry labels are intentionally limited to values measured by the Mac and by the receiver; SimView does not claim an independent lens-side FPS or glass-to-glass latency measurement.
 
 ## Credits
 
