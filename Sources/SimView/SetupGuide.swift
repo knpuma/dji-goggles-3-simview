@@ -5,7 +5,7 @@ import SwiftUI
 struct SetupGuide: View {
     let language: String
     @Environment(\.dismiss) private var dismiss
-    @State private var captureAllowed = CGPreflightScreenCaptureAccess()
+    @State private var captureAllowed = ScreenCaptureAccess.isAllowed
 
     private let green = Color(red: 0.12, green: 0.46, blue: 0.18)
     private let red = redLight
@@ -43,10 +43,10 @@ struct SetupGuide: View {
 
                     step(number: "3",
                          title: t("Autoriza la captura de pantalla", "Allow screen capture"),
-                         text: t("En Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y del audio del sistema, activa DJI Goggles 3 SimView.",
-                                 "In System Settings → Privacy & Security → Screen & System Audio Recording, enable DJI Goggles 3 SimView."),
-                         detail: t("Si acabas de activarlo, cierra y vuelve a abrir SimView para que macOS aplique el permiso.",
-                                   "If you have just enabled it, quit and reopen SimView so macOS can apply the permission."))
+                         text: t("Pulsa «Abrir permisos». SimView registrará la solicitud y abrirá directamente Grabación de pantalla. Activa la fila «DJI Goggles 3 SimView» y vuelve a la app.",
+                                 "Click “Open permissions”. SimView will register the request and open Screen Recording directly. Turn on “DJI Goggles 3 SimView” and return to the app."),
+                         detail: t("Solo tienes que activar el interruptor. No necesitas Terminal ni una contraseña del llavero. Si la fila aún no aparece, pulsa «+» y selecciona SimView en Aplicaciones.",
+                                   "You only need to turn on the switch. No Terminal or keychain password is needed. If the row is not there yet, click “+” and choose SimView from Applications."))
 
                     step(number: "4",
                          title: t("Elige la fuente y transmite", "Choose a source and stream"),
@@ -77,7 +77,7 @@ struct SetupGuide: View {
         .foregroundStyle(textColor)
         .preferredColorScheme(.light)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            captureAllowed = CGPreflightScreenCaptureAccess()
+            captureAllowed = ScreenCaptureAccess.isAllowed
         }
     }
 
@@ -143,23 +143,39 @@ struct SetupGuide: View {
                 Text(captureAllowed
                      ? t("Puedes seleccionar una ventana o aplicación y empezar la transmisión.",
                          "You can select a window or app and start streaming.")
-                     : t("Activa el permiso para que SimView pueda leer la ventana elegida.",
-                         "Enable the permission so SimView can read the selected window."))
+                     : t("SimView está esperando a que actives su interruptor en el panel de macOS.",
+                         "SimView is waiting for you to turn on its switch in the macOS panel."))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
-            Button(t("Abrir ajustes", "Open settings")) {
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
-                    NSWorkspace.shared.open(url)
-                }
+            Button {
+                requestCapturePermission()
+            } label: {
+                Label(t("Abrir permisos", "Open permissions"), systemImage: "lock.open.rotation")
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.borderedProminent)
+            .tint(amber)
+            .foregroundStyle(textColor)
         }
         .padding(15)
         .background(.white.opacity(0.32), in: RoundedRectangle(cornerRadius: 5))
         .overlay(RoundedRectangle(cornerRadius: 5).stroke((captureAllowed ? green : red).opacity(0.38), lineWidth: 1))
+    }
+
+    private func requestCapturePermission() {
+        guard !captureAllowed else {
+            refreshCapturePermission()
+            return
+        }
+
+        _ = ScreenCaptureAccess.requestAndOpenSettings()
+        refreshCapturePermission()
+    }
+
+    private func refreshCapturePermission() {
+        captureAllowed = ScreenCaptureAccess.isAllowed
     }
 
     private var receiverCard: some View {

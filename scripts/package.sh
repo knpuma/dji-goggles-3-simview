@@ -36,20 +36,14 @@ cp LICENSE "$app/Contents/Resources/LICENSE.txt"
 cp THIRD_PARTY_NOTICES.md "$app/Contents/Resources/THIRD_PARTY_NOTICES.txt"
 cp -R ThirdParty/Receiver "$app/Contents/Resources/ThirdParty-Receiver"
 cp -R ThirdParty/PlatformTools "$app/Contents/Resources/ThirdParty-PlatformTools"
-signing_identity="${SIMVIEW_SIGNING_IDENTITY:-SimView Local Development}"
-updates="$HOME/Library/Keychains/SimView Updates.keychain-db"
-legacy="$HOME/Library/Keychains/SimView Development.keychain-db"
+signing_identity="${SIMVIEW_SIGNING_IDENTITY:-}"
 if [[ -n "${SIMVIEW_SIGNING_KEYCHAIN:-}" ]]; then
+  [[ -n "$signing_identity" ]] || { echo "SIMVIEW_SIGNING_IDENTITY is required with SIMVIEW_SIGNING_KEYCHAIN." >&2; exit 1; }
   codesign --force --sign "$signing_identity" --keychain "$SIMVIEW_SIGNING_KEYCHAIN" "$app"
 elif [[ -n "${SIMVIEW_SIGNING_IDENTITY:-}" ]]; then
   codesign --force --sign "$signing_identity" "$app"
-elif [[ -f "$updates" ]]; then
-  /usr/bin/python3 scripts/unlock-signing-keychain.py "$updates"
-  codesign --force --sign "$signing_identity" --keychain "$updates" "$app"
-elif [[ -f "$legacy" ]]; then
-  codesign --force --sign "$signing_identity" --keychain "$legacy" "$app"
 else
-  echo "SimView: no stable signing identity found; using ad-hoc signing."
+  echo "SimView: no signing identity supplied; using ad-hoc signing."
   codesign --force --sign - "$app"
 fi
 codesign --verify --strict "$app"

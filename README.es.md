@@ -70,15 +70,6 @@ Los FPS enviados cuentan los fotogramas codificados entregados al enlace. Los FP
 
 El perfil apunta a 40 Mb/s a 1080p/100 Hz, desactiva la reordenación de frames y limita el encoder a dos frames en vuelo. Una pantalla estática puede utilizar muchos menos bits porque H.264 necesita menos datos cuando la imagen no cambia; es normal y deja margen para las escenas del simulador sin crear una cola que aumente la latencia.
 
-## Seguridad y alcance
-
-- Este repositorio no contiene tokens de acceso, API keys, contraseñas, secretos de firma ni claves privadas.
-- SimView no necesita una cuenta online ni un servicio en la nube para transmitir.
-- El instalador de primer uso incluye el receptor de las gafas como componente independiente bajo AGPL-3.0. Verifica cada archivo antes de copiarlo por ADB y no instala ningún arranque permanente.
-- La app incluye el `adb` para Apple Silicon y sus avisos Apache-2.0, así que el usuario no tiene que instalar Android Studio ni Homebrew.
-- El emisor, la interfaz y el instalador de SimView son código propio bajo la licencia MIT raíz; el payload de las gafas conserva su licencia y avisos en `ThirdParty/Receiver/`.
-- El proyecto es independiente de DJI. “DJI Goggles 3” identifica el hardware previsto.
-
 ## Compilar y verificar
 
 Usa el SDK de macOS 14 o posterior y Swift 5.9 o posterior:
@@ -90,13 +81,13 @@ swift run -c release SimView --self-test
 bash scripts/package.sh
 ```
 
-La app y el ZIP se generan en `dist/`. La prueba de integración requiere Python 3 y FFmpeg en el Mac de desarrollo:
+La app y el ZIP se generan en `dist/`. La prueba de integración requiere Python 3 y FFmpeg en macOS:
 
 ```sh
 python3 scripts/test_delayed_receiver.py "$(swift build -c release --show-bin-path)/SimView"
 ```
 
-Las pruebas automáticas cubren la codificación, la decodificación y el formato de red frente a un receptor simulado que retrasa la primera confirmación válida. Una sesión real con las DJI Goggles 3 alcanzó **Transmitiendo** y el usuario observó un movimiento fluido después de aparecer la primera imagen. Esa sesión no produjo una medición independiente de FPS dentro de las lentes ni de latencia completa.
+Las pruebas automáticas cubren la codificación, la decodificación y el formato de red frente a un receptor simulado que retrasa la primera confirmación válida. Las etiquetas de telemetría se limitan deliberadamente a valores medidos por el Mac y por el receptor; SimView no afirma medir de forma independiente los FPS dentro de las lentes ni la latencia completa de extremo a extremo.
 
 ## Créditos
 

@@ -70,15 +70,6 @@ Sent FPS counts encoded frames delivered to the link. Confirmed FPS counts frame
 
 The streaming profile targets 40 Mb/s at 1080p/100 Hz, disables frame reordering and limits the encoder to two frames in flight. A static desktop can use far fewer bits because H.264 needs less data when the image does not change; this is expected and preserves headroom for simulator scenes without building a latency queue.
 
-## Security and scope
-
-- This repository contains no access tokens, API keys, passwords, signing secrets or private keys.
-- SimView does not require an online account or a cloud service to stream.
-- The first-run installer bundles the goggles-side receiver as a separately licensed AGPL-3.0 component. It verifies every file before copying it over ADB and does not install a boot hook.
-- The app bundles the arm64 macOS `adb` helper and its Apache-2.0 notice, so users do not need to install Android Studio or Homebrew.
-- The SimView sender, UI and installer are original project code under the root MIT license; the goggles-side payload keeps its own license and notices in `ThirdParty/Receiver/`.
-- The project is independent of DJI. “DJI Goggles 3” is the name of the intended hardware.
-
 ## Build and verify
 
 Use the macOS 14+ SDK with Swift 5.9 or newer:
@@ -90,13 +81,13 @@ swift run -c release SimView --self-test
 bash scripts/package.sh
 ```
 
-The app and ZIP are generated in `dist/`. The integration check uses Python 3 and FFmpeg on the development Mac:
+The app and ZIP are generated in `dist/`. The integration check uses Python 3 and FFmpeg on macOS:
 
 ```sh
 python3 scripts/test_delayed_receiver.py "$(swift build -c release --show-bin-path)/SimView"
 ```
 
-The automated checks cover local encode/decode and the wire format against a simulated receiver that delays its first valid confirmation. A real DJI Goggles 3 session reached **Streaming**, and the user reported fluid movement after the first picture appeared. That session did not produce an independent lens-side FPS or glass-to-glass latency measurement.
+The automated checks cover local encode/decode and the wire format against a simulated receiver that delays its first valid confirmation. The telemetry labels are intentionally limited to values measured by the Mac and by the receiver; SimView does not claim an independent lens-side FPS or glass-to-glass latency measurement.
 
 ## Credits
 

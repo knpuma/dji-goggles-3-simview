@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import ScreenCaptureKit
 import IOKit
@@ -34,6 +35,7 @@ func gogglesDetected() -> Bool {
     @Published var mode = Mode.desktop
     @Published var phase = Phase.idle
     @Published var usb = false
+    @Published var capturePermissionNeeded = false
     @Published var history: [Reading] = []
     @Published var counts = Counters()
     @Published var entries: [Entry] = []
@@ -123,6 +125,7 @@ func gogglesDetected() -> Bool {
         let captureRate = selected == .desktop ? 60 : 100
         let receiverRate = 100
         token = id; history = []; counts = Counters(); prior = Counters(); graphTailTicks = 0; meter = Meter()
+        capturePermissionNeeded = false
         let metrics = meter
         startTime = ProcessInfo.processInfo.systemUptime; lastSample = startTime; elapsed = 0
         phase = .connecting
@@ -167,12 +170,14 @@ func gogglesDetected() -> Bool {
             if selected == .desktop {
                 log(Phrase("Preparando la fuente seleccionada.", "Preparing the selected source."))
                 let filter: SCContentFilter
-                if !CGPreflightScreenCaptureAccess() {
-                    _ = CGRequestScreenCaptureAccess()
+                if !ScreenCaptureAccess.isAllowed {
+                    capturePermissionNeeded = true
+                    _ = ScreenCaptureAccess.requestAndOpenSettings()
                 }
-                guard CGPreflightScreenCaptureAccess() else {
-                    throw Phrase("La captura no está autorizada. Abre la Guía de conexión y pulsa «Abrir ajustes».", "Screen capture is not allowed. Open the Setup guide and click “Open settings”.")
+                guard ScreenCaptureAccess.isAllowed else {
+                    throw Phrase("Activa el interruptor de DJI Goggles 3 SimView en Grabación de pantalla y vuelve a la app.", "Turn on DJI Goggles 3 SimView in Screen Recording and return to the app.")
                 }
+                capturePermissionNeeded = false
                 let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
                 guard token == id else { return }
                 if let selectedApp {

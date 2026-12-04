@@ -33,6 +33,7 @@ struct Console: View {
     @AppStorage("language") var language = Locale.preferredLanguages.first?.hasPrefix("es") == true ? "es" : "en"
     @State var pane = 0
     @State private var showsGuide = false
+    @State private var didAutoOpenGuide = false
     @State private var expanded = false
     @State private var period = 300
     @State private var issuesOnly = false
@@ -89,7 +90,14 @@ struct Console: View {
         .ignoresSafeArea(.container, edges: .top)
         .frame(minWidth: 895, minHeight: 610)
         .preferredColorScheme(.light)
-        .onAppear { s.watch() }
+        .onAppear {
+            s.watch()
+            guard !didAutoOpenGuide,
+                  !ProcessInfo.processInfo.arguments.contains("--screenshots"),
+                  !ScreenCaptureAccess.isAllowed else { return }
+            didAutoOpenGuide = true
+            DispatchQueue.main.async { showsGuide = true }
+        }
         .task {
             while !Task.isCancelled {
                 let visible = AppSource.visible()
@@ -98,6 +106,11 @@ struct Console: View {
             }
         }
         .sheet(isPresented: $showsGuide) { SetupGuide(language: language) }
+        .onChange(of: s.capturePermissionNeeded) { _, needed in
+            guard needed else { return }
+            didAutoOpenGuide = true
+            showsGuide = true
+        }
         .sheet(isPresented: $expanded) {
             VStack(alignment: .trailing, spacing: 10) {
                 preview.frame(width: 800, height: 450)
