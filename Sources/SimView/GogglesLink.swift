@@ -211,7 +211,10 @@ enum GogglesLink {
         // ticks. Never start a second watchdog over it: the receiver will
         // correctly protect the goggles by stopping both sessions.
         _ = run(adb, target + ["shell", "touch /data/local/tmp/natartos_watchdog.stop 2>/dev/null || true"])
-        for _ in 0..<24 {
+        for _ in 0..<60 {
+            let state = run(adb, target + ["shell", "cat", "/data/local/tmp/natartos_watchdog.state"])
+                .output.trimmingCharacters(in: .whitespacesAndNewlines)
+            if state.isEmpty || state == "done" || state == "blocked" { break }
             let old = run(adb, target + ["shell", "for P in $(pidof sh 2>/dev/null); do [ \"$P\" = \"$$\" ] && continue; case \"$(cat /proc/$P/cmdline 2>/dev/null)\" in *natartos_watchdog.sh*) echo alive;; esac; done"])
             if old.output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { break }
             usleep(250_000)
@@ -230,6 +233,7 @@ enum GogglesLink {
         busybox pkill -9 eyepiece_bridge 2>/dev/null; \
         stop dji_glasses 2>/dev/null; \
         for P in $(pidof dji_glasses 2>/dev/null); do kill -9 "$P" 2>/dev/null; done; \
+        for I in 1 2 3 4 5 6 7 8 9 10; do [ -z "$(pidof dji_glasses 2>/dev/null)" ] && break; busybox usleep 200000; done; \
         rm -f /data/local/tmp/fb_shared; \
         P=/vendor/natartos/natartos_loader.so; \
         for SO in /vendor/natartos/mods/*.so; do S=${SO##*/}; [ -f /vendor/natartos/enabled/"$S" ] && P="$P:$SO"; done; \
@@ -250,7 +254,10 @@ enum GogglesLink {
             }
             usleep(500_000)
         }
-        guard loaderReady else { return false }
+        guard loaderReady else {
+            abortInstalledReceiver(adb: adb, target: target)
+            return false
+        }
 
         let launch = "rm -f /data/local/tmp/eyepiece.lock /data/local/tmp/eyepiece.log; setsid sh -c 'exec /vendor/natartos/apps/eyepiece/eyepiece_bridge -l /data/local/tmp/eyepiece.log' </dev/null >/dev/null 2>&1 &"
         _ = run(adb, target + ["shell", launch])
@@ -258,7 +265,23 @@ enum GogglesLink {
             if isBridgeListening(adb: adb, target: target) { return true }
             usleep(500_000)
         }
+        abortInstalledReceiver(adb: adb, target: target)
         return false
+    }
+
+    /// Abort a partial receiver start before the outer prepare loop retries.
+    /// Without this boundary an unsuccessful loader start leaves a live
+    /// watchdog and the next attempt races that old session.
+    private static func abortInstalledReceiver(adb: String, target: [String]) {
+        _ = run(adb, target + ["shell", "touch /data/local/tmp/natartos_watchdog.stop 2>/dev/null || true"])
+        _ = run(adb, target + ["shell", "busybox pkill -9 eyepiece_bridge 2>/dev/null || true"])
+        for _ in 0..<60 {
+            let state = run(adb, target + ["shell", "cat", "/data/local/tmp/natartos_watchdog.state"])
+                .output.trimmingCharacters(in: .whitespacesAndNewlines)
+            if state.isEmpty || state == "done" || state == "blocked" { break }
+            usleep(250_000)
+        }
+        _ = run(adb, target + ["shell", "if [ -z \"$(pidof dji_glasses 2>/dev/null)\" ]; then start dji_glasses 2>/dev/null || true; fi"])
     }
 
     /// The installed receiver needs the goggles' temporary service-mode
