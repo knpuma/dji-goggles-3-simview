@@ -126,7 +126,7 @@ func gogglesDetected() -> Bool {
         let metrics = meter
         startTime = ProcessInfo.processInfo.systemUptime; lastSample = startTime; elapsed = 0
         phase = .connecting
-        log(selected == .local ? Phrase("Preparando prueba local.", "Preparing local test.") : Phrase("Buscando el receptor de vídeo.", "Looking for the video receiver."))
+        log(selected == .local ? Phrase("Preparando prueba local.", "Preparing local test.") : Phrase("Conectando con el puente USB. Instalando el receptor si hace falta.", "Connecting to the USB bridge. Installing the receiver if needed."))
         do {
             var link: Receiver?
             if selected != .local {

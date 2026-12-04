@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.2.3/SimView-macOS-arm64.zip"><strong>Descargar v0.2.3</strong></a> ·
-  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.2.3">Notas de la versión</a> ·
+  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.3.0/SimView-macOS-arm64.zip"><strong>Descargar v0.3.0</strong></a> ·
+  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.3.0">Notas de la versión</a> ·
   <a href="https://knpuma.github.io/dji-goggles-3-simview/">Web del proyecto</a>
 </p>
 
@@ -38,17 +38,17 @@ El panel de telemetría muestra FPS enviados, FPS confirmados, bitrate, tiempo e
 
 | | |
 | --- | --- |
-| Versión | **0.2.3** (versión preliminar) |
+| Versión | **0.3.0** (versión preliminar) |
 | Mac | Apple Silicon |
 | macOS | 14 o posterior |
 | Vídeo | H.264 · 1080p · VideoToolbox / codificación con aceleración de GPU |
 | Enlace | USB · receptor Eyepiece v1 compatible |
-| Licencia | MIT |
+| Licencia | MIT (SimView) · AGPL-3.0 (payload del receptor) |
 
 ## Descarga
 
-- **[Descargar SimView 0.2.3 para Apple Silicon](https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.2.3/SimView-macOS-arm64.zip)**
-- [Ver la versión completa y sus hashes](https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.2.3)
+- **[Descargar SimView 0.3.0 para Apple Silicon](https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.3.0/SimView-macOS-arm64.zip)**
+- [Ver la versión completa y sus hashes](https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.3.0)
 - [Abrir la web bilingüe del proyecto](https://knpuma.github.io/dji-goggles-3-simview/)
 
 Esta versión preliminar tiene una firma local y todavía no está notarizada por Apple. macOS puede pedirte confirmar el primer arranque en **Ajustes del Sistema → Privacidad y seguridad**.
@@ -57,7 +57,7 @@ Esta versión preliminar tiene una firma local y todavía no está notarizada po
 
 1. Descarga el ZIP, descomprímelo y mueve **DJI Goggles 3 SimView.app** a **Aplicaciones**.
 2. Enciende las DJI Goggles 3 y conéctalas con un cable USB de datos. Permite el accesorio si macOS lo solicita.
-3. El receptor compatible Eyepiece v1 debe estar instalado previamente en las gafas. SimView activa el modo de servicio USB temporal e inicia el receptor instalado; no redistribuye archivos de terceros.
+3. En la primera transmisión, SimView activa el modo de servicio USB temporal, instala el receptor compatible Eyepiece v1 en las gafas y lo inicia. En las siguientes sesiones verifica los archivos instalados y los reutiliza. El payload de las gafas conserva sus avisos AGPL-3.0.
 4. En **Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y del audio del sistema**, activa **DJI Goggles 3 SimView**. Vuelve a abrir la app si macOS lo solicita.
 5. Abre el simulador. En **Aplicación / Fuente**, elige su nombre e icono, o selecciona **Pantalla principal**, y pulsa **Transmitir**.
 6. Espera a que **Conectado** y después **Transmitiendo** se pongan en verde. El segundo estado depende de un fotograma confirmado, no solo de haber pulsado el botón.
@@ -74,7 +74,8 @@ El perfil apunta a 40 Mb/s a 1080p/100 Hz, desactiva la reordenación de frames 
 
 - Este repositorio no contiene tokens de acceso, API keys, contraseñas, secretos de firma ni claves privadas.
 - SimView no necesita una cuenta online ni un servicio en la nube para transmitir.
-- No se incluyen ni redistribuyen binarios del receptor de terceros. La app espera que el receptor compatible ya esté instalado en las gafas.
+- El instalador de primer uso incluye el receptor de las gafas como componente independiente bajo AGPL-3.0. Verifica cada archivo antes de copiarlo por ADB y no instala ningún arranque permanente.
+- El emisor, la interfaz y el instalador de SimView son código propio bajo la licencia MIT raíz; el payload de las gafas conserva su licencia y avisos en `ThirdParty/Receiver/`.
 - El proyecto es independiente de DJI. “DJI Goggles 3” identifica el hardware previsto.
 
 ## Compilar y verificar
@@ -98,4 +99,4 @@ Las pruebas automáticas cubren la codificación, la decodificación y el format
 
 ## Créditos
 
-**Roberto Muñoz · KNPuma**, autor independiente del proyecto. El código y la web se publican bajo [licencia MIT](LICENSE). Referencia de compatibilidad del protocolo: [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link).
+**Roberto Muñoz · KNPuma**, autor independiente del proyecto. El código y la web de SimView se publican bajo [licencia MIT](LICENSE); el receptor de las gafas conserva su licencia AGPL-3.0 y sus avisos en `ThirdParty/Receiver/`. Referencia de compatibilidad del protocolo: [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link).

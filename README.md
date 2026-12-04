@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.2.3/SimView-macOS-arm64.zip"><strong>Download v0.2.3</strong></a> ·
-  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.2.3">Release notes</a> ·
+  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.3.0/SimView-macOS-arm64.zip"><strong>Download v0.3.0</strong></a> ·
+  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.3.0">Release notes</a> ·
   <a href="https://knpuma.github.io/dji-goggles-3-simview/en/">Project website</a>
 </p>
 
@@ -38,17 +38,17 @@ The telemetry panel shows sent FPS, confirmed FPS, bitrate, receiver time and th
 
 | | |
 | --- | --- |
-| Version | **0.2.3** (preview release) |
+| Version | **0.3.0** (preview release) |
 | Mac | Apple Silicon |
 | macOS | 14 or newer |
 | Video | H.264 · 1080p · VideoToolbox / GPU-assisted encoding |
 | Link | USB · compatible Eyepiece v1 receiver |
-| License | MIT |
+| License | MIT (SimView) · AGPL-3.0 (goggles receiver payload) |
 
 ## Download
 
-- **[Download SimView 0.2.3 for Apple Silicon](https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.2.3/SimView-macOS-arm64.zip)**
-- [View the full release and checksums](https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.2.3)
+- **[Download SimView 0.3.0 for Apple Silicon](https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.3.0/SimView-macOS-arm64.zip)**
+- [View the full release and checksums](https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.3.0)
 - [Open the bilingual project website](https://knpuma.github.io/dji-goggles-3-simview/en/)
 
 This preview is locally signed and is not notarized by Apple yet. macOS may ask you to confirm the first launch in **System Settings → Privacy & Security**.
@@ -57,7 +57,7 @@ This preview is locally signed and is not notarized by Apple yet. macOS may ask 
 
 1. Download the ZIP, unzip it and move **DJI Goggles 3 SimView.app** to **Applications**.
 2. Power on the DJI Goggles 3 and connect them with a USB data cable. Allow the accessory if macOS asks.
-3. A compatible Eyepiece v1 receiver must already be installed in the goggles. SimView activates the temporary USB service mode and starts the installed receiver; it does not redistribute third-party receiver files.
+3. On the first transmission, SimView activates the temporary USB service mode, installs the compatible Eyepiece v1 receiver into the goggles and starts it. Later sessions verify the installed files and reuse them. The goggles-side payload keeps its separate AGPL-3.0 notices.
 4. In **System Settings → Privacy & Security → Screen & System Audio Recording**, enable **DJI Goggles 3 SimView**. Reopen the app if macOS requests it.
 5. Open your simulator. In **App / Source**, choose its name and icon, or select **Main display**, then press **Start streaming**.
 6. Wait for **Connected** and then **Streaming** to turn green. The second state is based on a confirmed frame, not only on pressing the button.
@@ -74,7 +74,8 @@ The streaming profile targets 40 Mb/s at 1080p/100 Hz, disables frame reordering
 
 - This repository contains no access tokens, API keys, passwords, signing secrets or private keys.
 - SimView does not require an online account or a cloud service to stream.
-- Third-party receiver binaries are not bundled or redistributed. The app expects the compatible receiver to already be installed on the goggles.
+- The first-run installer bundles the goggles-side receiver as a separately licensed AGPL-3.0 component. It verifies every file before copying it over ADB and does not install a boot hook.
+- The SimView sender, UI and installer are original project code under the root MIT license; the goggles-side payload keeps its own license and notices in `ThirdParty/Receiver/`.
 - The project is independent of DJI. “DJI Goggles 3” is the name of the intended hardware.
 
 ## Build and verify
@@ -98,4 +99,4 @@ The automated checks cover local encode/decode and the wire format against a sim
 
 ## Credits
 
-**Roberto Muñoz · KNPuma** — independent project author. Source and website are released under the [MIT license](LICENSE). Protocol compatibility reference: [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link).
+**Roberto Muñoz · KNPuma** — independent project author. SimView's source and website are released under the [MIT license](LICENSE); the goggles-side receiver keeps its AGPL-3.0 license and notices in `ThirdParty/Receiver/`. Protocol compatibility reference: [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link).

@@ -35,11 +35,11 @@ struct SetupGuide: View {
                                    "In the Connection panel, “Connected” turns green when the Mac detects the goggles."))
 
                     step(number: "2",
-                         title: t("Deja preparado el receptor", "Prepare the receiver"),
-                         text: t("El receptor compatible debe estar instalado una sola vez en las gafas. SimView activa el modo USB, lo vuelve a iniciar al pulsar Transmitir y lo detiene de forma segura al terminar.",
-                                 "A compatible receiver must be installed on the goggles once. SimView activates USB mode, restarts it when you click Start streaming, and stops it safely at the end."),
-                         detail: t("SimView no redistribuye archivos de terceros del receptor; el emisor y su código son independientes.",
-                                   "SimView does not redistribute third-party receiver files; the sender and its source are independent."))
+                         title: t("Instala el receptor automáticamente", "Install the receiver automatically"),
+                         text: t("La primera vez, SimView instala automáticamente el receptor compatible en las gafas y después lo inicia al pulsar Transmitir. Las siguientes sesiones reutilizan la instalación verificada.",
+                                 "The first time, SimView automatically installs the compatible receiver on the goggles and starts it when you click Start streaming. Later sessions reuse the verified installation."),
+                         detail: t("La app verifica los hashes antes de reutilizar los archivos. El receptor de las gafas conserva sus avisos y licencia AGPL-3.0.",
+                                   "The app verifies hashes before reusing the files. The goggles receiver keeps its own AGPL-3.0 notices and license."))
 
                     step(number: "3",
                          title: t("Autoriza la captura de pantalla", "Allow screen capture"),
@@ -166,8 +166,8 @@ struct SetupGuide: View {
         VStack(alignment: .leading, spacing: 7) {
             Label(t("Si no aparece la imagen", "If no picture appears"), systemImage: "wrench.and.screwdriver")
                 .font(.system(size: 14, weight: .semibold))
-            Text(t("Comprueba que las gafas siguen encendidas, vuelve a conectar el USB y pulsa Transmitir una sola vez. SimView muestra el progreso y confirma la imagen cuando el receptor responde. Si el receptor no está instalado, la guía lo indicará de forma explícita.",
-                   "Make sure the goggles are still on, reconnect USB, and click Start streaming once. SimView shows the progress and confirms the picture when the receiver responds. If the receiver is not installed, the guide reports that explicitly."))
+            Text(t("Comprueba que las gafas siguen encendidas, vuelve a conectar el USB y pulsa Transmitir una sola vez. SimView muestra la instalación, el arranque y la confirmación de imagen. Si el firmware no permite escribir /vendor, la app lo indicará y detendrá el arranque.",
+                   "Make sure the goggles are still on, reconnect USB, and click Start streaming once. SimView shows installation, startup and picture confirmation. If the firmware refuses /vendor writes, the app reports it and stops startup."))
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
