@@ -180,10 +180,13 @@ enum GogglesLink {
     }
 
     private static func findADB() -> String? {
-        let bundled = [
-            Bundle.main.url(forResource: "adb", withExtension: nil, subdirectory: "PlatformTools"),
-            Bundle.module.url(forResource: "adb", withExtension: nil, subdirectory: "PlatformTools")
-        ].compactMap { $0?.path }
+        // The release packager copies PlatformTools into the app's main
+        // Resources directory. Do not touch Bundle.module here: Swift's
+        // generated accessor traps when the standalone .app has no package
+        // resource bundle, which used to close SimView as soon as streaming
+        // was started.
+        let bundled = Bundle.main.url(forResource: "adb", withExtension: nil, subdirectory: "PlatformTools")
+            .map { [$0.path] } ?? []
         let candidates = bundled + ["/opt/homebrew/bin/adb", "/usr/local/bin/adb", "/usr/bin/adb"]
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
     }
@@ -233,8 +236,10 @@ enum GogglesLink {
     ]
 
     private static func receiverPayloadRoot() -> URL? {
+        // ReceiverPayload is copied into the main app bundle by
+        // scripts/package.sh. Keep this lookup non-fatal for standalone
+        // packages and development builds.
         Bundle.main.url(forResource: "ReceiverPayload", withExtension: nil)
-            ?? Bundle.module.url(forResource: "ReceiverPayload", withExtension: nil)
     }
 
     private static func localPayloadURL(_ file: ReceiverPayloadFile) throws -> URL {

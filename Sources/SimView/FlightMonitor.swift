@@ -10,7 +10,6 @@ struct FlightMonitor: View {
 
     private static let poster: NSImage? = {
         let url = Bundle.main.url(forResource: "FlightCourse", withExtension: "jpg")
-            ?? Bundle.module.url(forResource: "FlightCourse", withExtension: "jpg")
         return url.flatMap { NSImage(contentsOf: $0) }
     }()
 
