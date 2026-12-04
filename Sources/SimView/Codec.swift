@@ -12,18 +12,26 @@ final class Encoder {
     let session: VTCompressionSession
     let deliver: Consumer
     let onError: (String) -> Void
+    // Keep a short bounded pipeline. Three frames gives VideoToolbox enough room
+    // to sustain a 60 FPS source without allowing an unbounded latency queue.
     private let slots = DispatchSemaphore(value: 3)
     private let writer = DispatchQueue(label: "video.delivery")
 
     init(fps: Int, sink: @escaping Consumer, failure: @escaping (String) -> Void) throws {
         var vt: VTCompressionSession?
+        let encoderSpec: [CFString: Any] = [
+            kVTVideoEncoderSpecification_EnableHardwareAcceleratedVideoEncoder: true,
+            kVTVideoEncoderSpecification_RequireHardwareAcceleratedVideoEncoder: true
+        ]
         guard VTCompressionSessionCreate(allocator: nil, width: 1920, height: 1080, codecType: kCMVideoCodecType_H264,
-            encoderSpecification: nil, imageBufferAttributes: nil, compressedDataAllocator: nil, outputCallback: nil,
+            encoderSpecification: encoderSpec as CFDictionary, imageBufferAttributes: nil, compressedDataAllocator: nil, outputCallback: nil,
             refcon: nil, compressionSessionOut: &vt) == 0, let vt else { throw codecError }
         session = vt; deliver = sink; onError = failure
         let setup: [CFString: Any] = [kVTCompressionPropertyKey_ProfileLevel: kVTProfileLevel_H264_High_AutoLevel,
             kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration: 1.0, kVTCompressionPropertyKey_RealTime: true,
-            kVTCompressionPropertyKey_ExpectedFrameRate: fps, kVTCompressionPropertyKey_AverageBitRate: 22_000_000,
+            // 40 Mbit/s matches the high-quality profile used for the 1080p/100 Hz
+            // goggles path. Static scenes will naturally report less on the wire.
+            kVTCompressionPropertyKey_ExpectedFrameRate: fps, kVTCompressionPropertyKey_AverageBitRate: 40_000_000,
             kVTCompressionPropertyKey_AllowFrameReordering: false]
         guard VTSessionSetProperties(vt, propertyDictionary: setup as CFDictionary) == 0,
               VTCompressionSessionPrepareToEncodeFrames(vt) == 0 else { throw codecError }

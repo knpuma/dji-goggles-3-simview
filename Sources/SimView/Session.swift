@@ -31,43 +31,12 @@ func gogglesDetected() -> Bool {
     @Published var history: [Reading] = []
     @Published var counts = Counters()
     @Published var entries: [Entry] = []
-    @Published var selectionName = Phrase("Pantalla principal", "Main display")
-    private var selectedFilter: SCContentFilter?
-    private var selector: SelectionObserver?
-    func chooseSource() {
-        guard !busy else { return }
-        let picker = SCContentSharingPicker.shared
-        if selector == nil {
-            let observer = SelectionObserver { [weak self] filter, failed in
-                Task { @MainActor in
-                    guard let self, !self.busy else { return }
-                    if failed {
-                        self.log(Phrase("macOS no pudo abrir el selector de ventanas.", "macOS could not open the window picker."))
-                    } else if let filter {
-                        self.selectedFilter = filter
-                        let label: Phrase
-                        switch filter.style {
-                        case .window: label = Phrase("Ventana seleccionada","Selected window")
-                        case .application: label = Phrase("Aplicación seleccionada","Selected app")
-                        default: label = Phrase("Pantalla seleccionada","Selected display")
-                        }
-                        var title: String?
-                        if #available(macOS 15.2, *) {
-                            if filter.style == .window { title = filter.includedWindows.first?.title }
-                            if filter.style == .application { title = filter.includedApplications.first?.applicationName }
-                        }
-                        self.selectionName = title.flatMap { $0.isEmpty ? nil : Phrase($0,$0) } ?? label
-                        self.log(Phrase("Fuente seleccionada. Puedes iniciar la transmisión.", "Source selected. You can start streaming."))
-                    }
-                }
-            }
-            selector = observer; picker.add(observer)
-        }
-        var config = SCContentSharingPickerConfiguration()
-        config.allowedPickerModes = [.singleDisplay,.singleWindow,.singleApplication]
-        config.excludedBundleIDs = [Bundle.main.bundleIdentifier ?? "io.github.knpuma.goggles3simview"]
-        config.allowsChangingSelectedContent = false
-        picker.defaultConfiguration = config; picker.isActive = true; picker.present()
+    @Published private(set) var selectedApp: AppSource?
+    func select(_ source: AppSource?) {
+        guard !busy, selectedApp != source else { return }
+        selectedApp = source
+        let label = source.map { Phrase("Fuente seleccionada: " + $0.name, "Selected source: " + $0.name) }
+        log(label ?? Phrase("Pantalla principal seleccionada.", "Main display selected."))
     }
     @Published var elapsed = 0
     @Published var detail = Phrase("Selecciona una fuente para comenzar.", "Select a source to begin.")
@@ -78,9 +47,10 @@ func gogglesDetected() -> Bool {
     }
     private var token = UUID(), meter = Meter()
     private var socket: Receiver?, encoder: Encoder?, capture: SCStream?, delegate: WindowCapture?
+    private var bridge: GogglesBridge?, bridgeKeepAlive: Task<Void, Never>?, cleanup: Task<Void, Never>?
     private var generator: Task<Void,Never>?, ticker: Task<Void,Never>?
     private var startTime = 0.0, lastSample = 0.0, lastReceipt = 0.0, awaitingSince = 0.0
-    private var prior = Counters()
+    private var prior = Counters(), graphTailTicks = 0
     func watch() {
         guard ticker == nil else { return }
         usb = gogglesDetected()
@@ -94,7 +64,19 @@ func gogglesDetected() -> Bool {
     func log(_ m: Phrase) { detail = m; entries.insert(Entry(message: m), at: 0); entries = Array(entries.prefix(80)) }
     private func tick() {
         usb = gogglesDetected()
-        guard busy else { return }
+        guard busy else {
+            // Keep the telemetry panel alive after Stop: the last measured values
+            // decay over a few ticks instead of making the graph disappear.
+            guard (phase == .stopped || phase == .failed), !history.isEmpty else { return }
+            let previous = history.last ?? .zero
+            let factor = max(0, 1.0 - Double(graphTailTicks + 1) / 5.0)
+            history.append(Reading(sent: previous.sent * factor,
+                                   received: previous.received * factor,
+                                   mbps: previous.mbps * factor))
+            history = Array(history.suffix(60))
+            graphTailTicks += 1
+            return
+        }
         let t = ProcessInfo.processInfo.systemUptime, values = meter.snapshot()
         elapsed = Int(t-startTime)
         let seconds = t-lastSample
@@ -119,8 +101,18 @@ func gogglesDetected() -> Bool {
     }
     func start(testPort: UInt16? = nil) async {
         guard !busy else { return }
-        let id = UUID(), selected = mode, rate = 100
-        token = id; history = []; counts = Counters(); prior = Counters(); meter = Meter()
+        if let cleanup {
+            await cleanup.value
+            self.cleanup = nil
+        }
+        let id = UUID(), selected = mode
+        // A simulator/video window is normally 60 Hz. Capture at that cadence
+        // so ScreenCaptureKit and VideoToolbox do not manufacture a 100 Hz
+        // schedule only to discard duplicate source pictures. The goggles
+        // receiver still negotiates its native 100 Hz display timing below.
+        let captureRate = selected == .desktop ? 60 : 100
+        let receiverRate = 100
+        token = id; history = []; counts = Counters(); prior = Counters(); graphTailTicks = 0; meter = Meter()
         let metrics = meter
         startTime = ProcessInfo.processInfo.systemUptime; lastSample = startTime; elapsed = 0
         phase = .connecting
@@ -129,11 +121,17 @@ func gogglesDetected() -> Bool {
             var link: Receiver?
             if selected != .local {
                 guard testPort != nil || gogglesDetected() else { throw Phrase("Conecta las DJI Goggles 3 al Mac por USB y enciéndelas.", "Connect DJI Goggles 3 to the Mac via USB and power them on.") }
+                if testPort == nil {
+                    detail = Phrase("Conectando con el puente USB.", "Connecting to the USB bridge.")
+                    bridge = try await GogglesLink.prepare()
+                    bridgeKeepAlive = GogglesLink.startKeepAlive(bridge!)
+                    guard token == id else { return }
+                }
                 var candidate: Receiver?
                 let deadline = ProcessInfo.processInfo.systemUptime + 16
                 while candidate == nil && ProcessInfo.processInfo.systemUptime < deadline {
                     guard token == id else { return }
-                    candidate = await Task.detached { try? Receiver(port: testPort ?? 42420, fps: rate, meter: metrics) }.value
+                    candidate = await Task.detached { try? Receiver(port: testPort ?? GogglesLink.port, fps: receiverRate, meter: metrics) }.value
                     if candidate == nil { try await Task.sleep(nanoseconds:750_000_000) }
                 }
                 guard let connected = candidate else { throw Receiver.offline }
@@ -143,7 +141,7 @@ func gogglesDetected() -> Bool {
             }
             phase = .preparing
             let local = selected == .local ? LocalDecoder(metrics) : nil
-            let video = try Encoder(fps: rate, sink: { data, pts, key, sample in
+            let video = try Encoder(fps: captureRate, sink: { data, pts, key, sample in
                 if let local { try local.decode(sample, bytes: data.count) }
                 else { try link?.frame(data, pts: pts, key: key) }
             }, failure: { [weak self] _ in
@@ -153,12 +151,14 @@ func gogglesDetected() -> Bool {
             if selected == .desktop {
                 log(Phrase("Preparando la fuente seleccionada.", "Preparing the selected source."))
                 let filter: SCContentFilter
-                if let selectedFilter { filter = selectedFilter } else {
-                    guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
-                        throw Phrase("Elige la fuente en el selector de macOS o activa Grabación de pantalla para SimView.", "Choose a source in the macOS picker or enable Screen Recording for SimView.")
-                    }
-                    let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-                    guard token == id else { return }
+                guard CGPreflightScreenCaptureAccess() else {
+                    throw Phrase("La captura no está autorizada. Abre la Guía de conexión y pulsa «Abrir ajustes».", "Screen capture is not allowed. Open the Setup guide and click “Open settings”.")
+                }
+                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+                guard token == id else { return }
+                if let selectedApp {
+                    filter = try selectedApp.captureFilter(in:content)
+                } else {
                     guard let display = content.displays.first(where: { $0.displayID == CGMainDisplayID() }) else {
                         throw Phrase("La pantalla principal no está disponible.", "The main display is unavailable.")
                     }
@@ -168,7 +168,7 @@ func gogglesDetected() -> Bool {
                 config.width = 1920; config.height = 1080; config.queueDepth = 3
                 config.preservesAspectRatio = true; config.scalesToFit = true; config.showsCursor = true
                 config.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
-                config.minimumFrameInterval = CMTime(value: 1, timescale: Int32(rate))
+                config.minimumFrameInterval = CMTime(value: 1, timescale: Int32(captureRate))
                 let output = WindowCapture(video) { [weak self] _ in
                     Task { @MainActor in self?.fail(Phrase("macOS ha detenido la captura.", "macOS stopped screen capture."),id) }
                 }
@@ -183,7 +183,7 @@ func gogglesDetected() -> Bool {
                     let clock = ContinuousClock(), start = ContinuousClock.now
                     while !Task.isCancelled {
                         do {
-                            try autoreleasepool { video.submit(try pattern(i), pts: CMTime(value: Int64(i), timescale: Int32(rate))) }
+                            try autoreleasepool { video.submit(try pattern(i), pts: CMTime(value: Int64(i), timescale: Int32(captureRate))) }
                             i += 1
                             try await clock.sleep(until: max(clock.now, start.advanced(by: .milliseconds(i*10))))
                         } catch {
@@ -196,7 +196,8 @@ func gogglesDetected() -> Bool {
             phase = .awaiting; awaitingSince = ProcessInfo.processInfo.systemUptime
             log(Phrase("Esperando el primer fotograma confirmado.", "Waiting for the first confirmed frame."))
         } catch {
-            fail(error as? Phrase ?? Phrase("No se pudo iniciar el vídeo en este Mac.", "Could not start video on this Mac."), id)
+            let message = error as? Phrase ?? Phrase(GogglesLink.userMessage(error, "es"), GogglesLink.userMessage(error, "en"))
+            fail(message, id)
         }
     }
     private func fail(_ why: Phrase, _ id: UUID) { if token == id { finish(why, failed: true) } }
@@ -204,9 +205,17 @@ func gogglesDetected() -> Bool {
         guard busy else { return }
         token = UUID(); generator?.cancel(); generator = nil
         socket?.stop(); socket = nil
+        bridgeKeepAlive?.cancel(); bridgeKeepAlive = nil
+        let closingBridge = bridge; bridge = nil
         if let capture { Task { try? await capture.stopCapture() } }
         capture = nil; delegate = nil; encoder = nil
         counts = meter.snapshot()
+        graphTailTicks = 0
         phase = failed ? .failed : .stopped; log(message)
+        if let closingBridge {
+            cleanup = Task.detached(priority: .utility) {
+                GogglesLink.close(closingBridge)
+            }
+        }
     }
 }

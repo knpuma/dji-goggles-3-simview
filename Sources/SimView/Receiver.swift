@@ -7,7 +7,7 @@ final class Receiver {
     let fd: Int32
     let meter: Meter
     private let receipts = PictureReceipts()
-    static let offline = Phrase("Conecta las gafas y comprueba que el receptor Eyepiece está disponible en este Mac.", "Connect the goggles and check that the Eyepiece receiver is available on this Mac.")
+    static let offline = Phrase("El receptor de vídeo no responde en 127.0.0.1:42420. Revisa el enlace USB del receptor en la Guía de conexión.", "The video receiver is not responding at 127.0.0.1:42420. Check the receiver’s USB link in the Setup guide.")
     static let disconnected = Phrase("Se perdió la conexión con el receptor.", "The receiver disconnected.")
     init(port: UInt16 = 42420, fps: Int, meter: Meter) throws {
         self.meter = meter

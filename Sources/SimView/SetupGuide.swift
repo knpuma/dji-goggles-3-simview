@@ -1,0 +1,180 @@
+import AppKit
+import CoreGraphics
+import SwiftUI
+
+struct SetupGuide: View {
+    let language: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var captureAllowed = CGPreflightScreenCaptureAccess()
+
+    private let green = Color(red: 0.36, green: 0.83, blue: 0.53)
+    private let red = Color(red: 0.95, green: 0.45, blue: 0.42)
+
+    private func t(_ es: String, _ en: String) -> String {
+        language == "es" ? es : en
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text(t("Preparar una transmisión", "Prepare a stream"))
+                        .font(.system(size: 19, weight: .semibold))
+                    Text(t("Sigue estos pasos en orden. SimView te avisará cuando el receptor haya confirmado la primera imagen.",
+                           "Follow these steps in order. SimView will tell you when the receiver confirms the first picture."))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    step(number: "1",
+                         title: t("Conecta las DJI Goggles 3", "Connect the DJI Goggles 3"),
+                         text: t("Enciende las gafas y conéctalas directamente al Mac con un cable USB de datos. Déjalas desbloqueadas y despiertas durante la conexión.",
+                                 "Power on the goggles and connect them directly to the Mac with a USB data cable. Keep them unlocked and awake while connecting."),
+                         detail: t("El indicador inferior «Gafas conectadas» confirma solo la presencia USB.",
+                                   "The bottom “Goggles connected” indicator confirms USB presence only."))
+
+                    step(number: "2",
+                         title: t("Deja preparado el receptor", "Prepare the receiver"),
+                         text: t("El receptor compatible debe estar instalado una sola vez en las gafas. SimView activa el modo USB, lo vuelve a iniciar al pulsar Transmitir y lo detiene de forma segura al terminar.",
+                                 "A compatible receiver must be installed on the goggles once. SimView activates USB mode, restarts it when you click Start streaming, and stops it safely at the end."),
+                         detail: t("SimView no redistribuye archivos de terceros del receptor; el emisor y su código son independientes.",
+                                   "SimView does not redistribute third-party receiver files; the sender and its source are independent."))
+
+                    step(number: "3",
+                         title: t("Autoriza la captura de pantalla", "Allow screen capture"),
+                         text: t("En Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y del audio del sistema, activa DJI Goggles 3 SimView.",
+                                 "In System Settings → Privacy & Security → Screen & System Audio Recording, enable DJI Goggles 3 SimView."),
+                         detail: t("Si acabas de activarlo, cierra y vuelve a abrir SimView para que macOS aplique el permiso.",
+                                   "If you have just enabled it, quit and reopen SimView so macOS can apply the permission."))
+
+                    step(number: "4",
+                         title: t("Elige la fuente y transmite", "Choose a source and stream"),
+                         text: t("Abre el simulador, selecciónalo en Fuente de vídeo y pulsa Transmitir. La secuencia normal es Conectando → Preparando vídeo → Imagen confirmada.",
+                                 "Open the simulator, select it under Video source, and click Start streaming. The normal sequence is Connecting → Preparing video → Picture confirmed."),
+                         detail: t("La primera imagen puede tardar unos segundos. No pulses Transmitir varias veces mientras aparece «Esperando imagen».",
+                                   "The first picture can take a few seconds. Do not press Start streaming repeatedly while “Awaiting picture” is shown."))
+
+                    permissionCard
+                    receiverCard
+                }
+                .padding(24)
+            }
+            Divider()
+            HStack {
+                Text(t("USB · receptor Eyepiece v1 · 127.0.0.1:42420", "USB · Eyepiece v1 receiver · 127.0.0.1:42420"))
+                    .font(dial)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button(t("Cerrar", "Close")) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+            }
+            .padding(.horizontal, 24)
+            .frame(height: 52)
+        }
+        .frame(width: 620, height: 680)
+        .background(paper)
+        .foregroundStyle(ink)
+        .preferredColorScheme(.dark)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            captureAllowed = CGPreflightScreenCaptureAccess()
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 14) {
+            Mark().frame(width: 54, height: 42)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(t("Guía de conexión", "Setup guide"))
+                    .font(.system(size: 24, weight: .bold))
+                Text("DJI GOGGLES 3  /  SIMVIEW")
+                    .font(dial)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            HStack(spacing: 7) {
+                Image(systemName: captureAllowed ? "checkmark.circle.fill" : "xmark.circle.fill")
+                Text(captureAllowed ? t("Listo para capturar", "Capture ready") : t("Falta permiso", "Permission needed"))
+                    .font(.system(size: 12, weight: .semibold))
+            }
+            .foregroundStyle(captureAllowed ? green : red)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background((captureAllowed ? green : red).opacity(0.12), in: Capsule())
+            .overlay(Capsule().stroke((captureAllowed ? green : red).opacity(0.35), lineWidth: 1))
+        }
+        .padding(.horizontal, 24)
+        .frame(height: 78)
+    }
+
+    private func step(number: String, title: String, text: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Text(number)
+                .font(.system(size: 13, weight: .bold, design: .monospaced))
+                .foregroundStyle(scope)
+                .frame(width: 28, height: 28)
+                .background(amber, in: Circle())
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(.system(size: 14, weight: .semibold))
+                Text(text)
+                    .font(.system(size: 13))
+                    .foregroundStyle(ink.opacity(0.86))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(detail)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(15)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(scope, in: RoundedRectangle(cornerRadius: 5))
+        .overlay(RoundedRectangle(cornerRadius: 5).stroke(.white.opacity(0.12), lineWidth: 1))
+    }
+
+    private var permissionCard: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: captureAllowed ? "checkmark.circle.fill" : "xmark.circle.fill")
+                .font(.system(size: 20))
+                .foregroundStyle(captureAllowed ? green : red)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(captureAllowed ? t("Captura autorizada", "Capture allowed") : t("Captura sin autorizar", "Capture permission needed"))
+                    .font(.system(size: 14, weight: .semibold))
+                Text(captureAllowed
+                     ? t("Puedes seleccionar una ventana o aplicación y empezar la transmisión.",
+                         "You can select a window or app and start streaming.")
+                     : t("Activa el permiso para que SimView pueda leer la ventana elegida.",
+                         "Enable the permission so SimView can read the selected window."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            Button(t("Abrir ajustes", "Open settings")) {
+                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+                    NSWorkspace.shared.open(url)
+                }
+            }
+            .buttonStyle(.borderless)
+        }
+        .padding(15)
+        .background(scope, in: RoundedRectangle(cornerRadius: 5))
+        .overlay(RoundedRectangle(cornerRadius: 5).stroke((captureAllowed ? green : red).opacity(0.38), lineWidth: 1))
+    }
+
+    private var receiverCard: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Label(t("Si no aparece la imagen", "If no picture appears"), systemImage: "wrench.and.screwdriver")
+                .font(.system(size: 14, weight: .semibold))
+            Text(t("Comprueba que las gafas siguen encendidas, vuelve a conectar el USB y pulsa Transmitir una sola vez. SimView muestra el progreso y confirma la imagen cuando el receptor responde. Si el receptor no está instalado, la guía lo indicará de forma explícita.",
+                   "Make sure the goggles are still on, reconnect USB, and click Start streaming once. SimView shows the progress and confirms the picture when the receiver responds. If the receiver is not installed, the guide reports that explicitly."))
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(15)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(scope.opacity(0.72), in: RoundedRectangle(cornerRadius: 5))
+        .overlay(RoundedRectangle(cornerRadius: 5).stroke(.white.opacity(0.10), lineWidth: 1))
+    }
+}

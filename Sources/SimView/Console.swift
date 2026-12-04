@@ -22,6 +22,11 @@ struct Console: View {
     @ObservedObject var s: Session
     @AppStorage("language") var language = Locale.preferredLanguages.first?.hasPrefix("es") == true ? "es" : "en"
     @State var pane = 0
+    @State private var showsGuide = false
+    init(s: Session, pane: Int = 0) {
+        self.s = s
+        _pane = State(initialValue: pane)
+    }
     func t(_ es:String, _ en:String) -> String { language == "es" ? es : en }
     var phaseTitle: String {
         switch s.phase {
@@ -35,6 +40,10 @@ struct Console: View {
         case .stopped: return t("Sesión finalizada","Session ended")
         }
     }
+    private var headline: Reading? {
+        if s.phase == .stopped || s.phase == .failed { return .zero }
+        return s.history.last
+    }
     var body: some View {
         VStack(spacing:0) {
             HStack(spacing:10) {
@@ -43,11 +52,10 @@ struct Console: View {
                 Divider().frame(height:20).padding(.horizontal,6)
                 Text("DJI GOGGLES 3").font(dial)
                 Spacer()
-                ForEach(0..<3) { i in
-                    Button([t("Señal","Signal"),t("Actividad","Activity"),t("Créditos","Credits")][i]) { pane=i }
-                        .buttonStyle(.plain).font(.system(size:13,weight:pane == i ? .bold : .regular))
-                        .padding(.horizontal,4).underline(pane == i,color:amber)
-                }
+                Button { showsGuide = true } label: {
+                    Label(t("Guía de conexión","Setup guide"), systemImage:"questionmark.circle")
+                }.buttonStyle(.borderless)
+                paneSelector
                 Picker(t("Idioma","Language"),selection:$language) {
                     Text("Español").tag("es"); Text("English").tag("en")
                 }.labelsHidden().frame(width:92).padding(.leading,8)
@@ -65,12 +73,48 @@ struct Console: View {
                         s.busy && s.mode != .local ? t("Sin confirmar imagen","Awaiting picture") : t("Sin transmisión","Not streaming"),
                      t("Verde cuando el receptor confirma un fotograma reciente de esta sesión.","Green when the receiver acknowledges a recent frame from this session."))
                 Spacer()
+                Button { pane = 2 } label: {
+                    Label(t("Créditos","Credits"), systemImage:"person.2")
+                }.buttonStyle(.borderless)
                 Text("KNPuma").font(dial)
                 Text(" /  0.1.1").font(dial).foregroundStyle(.secondary)
             }.font(.system(size:12)).padding(.horizontal,26).frame(height:37)
         }.background(paper).foregroundStyle(ink).preferredColorScheme(.dark)
         .frame(minWidth:790,minHeight:600).onAppear { s.watch() }
+        .sheet(isPresented: $showsGuide) { SetupGuide(language: language) }
     }
+    private var paneSelector: some View {
+        let names = [t("Señal","Signal"), t("Actividad","Activity")]
+        return HStack(spacing:2) {
+            ForEach(names.indices, id: \.self) { i in
+                let selected = pane == i
+                Button { pane = i } label: {
+                    HStack(spacing:5) {
+                        if selected {
+                            Image(systemName:"checkmark")
+                                .font(.system(size:10, weight:.heavy)).accessibilityHidden(true)
+                        }
+                        Text(names[i]).font(.system(size:13, weight:selected ? .bold : .medium))
+                    }
+                    .frame(width:83, height:28)
+                    .foregroundStyle(selected ? scope : ink)
+                    .background(selected ? amber : Color.clear, in:RoundedRectangle(cornerRadius:4))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+                .accessibilityLabel(names[i])
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(scope, in:RoundedRectangle(cornerRadius:6))
+        .overlay {
+            RoundedRectangle(cornerRadius:6).strokeBorder(.white.opacity(0.18))
+                .allowsHitTesting(false)
+        }
+    }
+
     private func lamp(_ symbol:String,_ on:Bool,_ text:String,_ hint:String) -> some View {
         HStack(spacing:6) {
             Image(systemName:symbol).font(.system(size:15))
@@ -84,14 +128,11 @@ struct Console: View {
             HStack(alignment:.center) {
                 VStack(alignment:.leading,spacing:4) {
                     Text(t("Fuente de vídeo","Video source")).font(.caption).foregroundStyle(.secondary)
-                    Button { s.chooseSource() } label: {
-                        HStack(spacing:8) {
-                            Image(systemName:"macwindow.on.rectangle")
-                            Text(s.mode == .local ? t("Señal de validación local","Local validation signal") : s.selectionName.string(language)).lineLimit(1)
-                            Image(systemName:"chevron.down").font(.caption2)
-                        }
-                    }.help(t("Elegir ventana, aplicación o pantalla","Choose a window, app or display"))
-                        .disabled(s.busy)
+                    if s.mode == .local {
+                        Text(t("Señal de validación local","Local validation signal"))
+                    } else {
+                        SourceDropdown(session:s,language:language).frame(width:235,height:26)
+                    }
                 }
                 Spacer()
                 Button {
@@ -111,9 +152,9 @@ struct Console: View {
                     Text(String(format:"%02d:%02d:%02d",s.elapsed/3600,s.elapsed/60%60,s.elapsed%60)).font(.system(size:17,design:.monospaced))
                 }
                 HStack(spacing:0) {
-                    metric(t("FPS ENVIADOS","SENT FPS"),s.history.last?.sent,0,.white)
-                    metric(s.mode == .local ? t("FPS DECODIFICADOS","DECODED FPS") : t("FPS EN GAFAS","GOGGLES FPS"),s.history.last?.received,0,phosphor)
-                    metric("BITRATE · Mb/s",s.history.last?.mbps,1,amber)
+                    metric(t("FPS ENVIADOS","SENT FPS"),headline?.sent,0,.white)
+                    metric(s.mode == .local ? t("FPS DECODIFICADOS","DECODED FPS") : t("FPS EN GAFAS","GOGGLES FPS"),headline?.received,0,phosphor)
+                    metric("BITRATE · Mb/s",headline?.mbps,1,amber)
                 }
                 Trace(history:s.history, idle:t("La gráfica comenzará al iniciar vídeo.","The graph starts with the video signal."))
                     .frame(minHeight:90,maxHeight:.infinity)

@@ -20,6 +20,20 @@ done
 iconutil -c icns "$scratch/SimView.iconset" -o "$app/Contents/Resources/SimView.icns"
 cp AppInfo.plist "$app/Contents/Info.plist"
 cp LICENSE "$app/Contents/Resources/LICENSE.txt"
-codesign --force --sign - "$app"
+cp THIRD_PARTY_NOTICES.md "$app/Contents/Resources/THIRD_PARTY_NOTICES.txt"
+signing_identity="${SIMVIEW_SIGNING_IDENTITY:-SimView Local Development}"
+user_name="${USER:-$(id -un)}"
+signing_keychain="${SIMVIEW_SIGNING_KEYCHAIN:-/Users/${user_name}/Library/Keychains/SimView Development.keychain-db}"
+if [[ -f "$signing_keychain" ]]; then
+  # A stable local identity keeps macOS Screen Recording permission attached
+  # to SimView across rebuilds. Release builds may override both values with
+  # a Developer ID identity and its keychain.
+  security unlock-keychain -p "" "$signing_keychain" >/dev/null 2>&1 || true
+  security set-key-partition-list -S apple-tool:,apple: -s -k "" "$signing_keychain" >/dev/null 2>&1 || true
+  codesign --force --sign "$signing_identity" --keychain "$signing_keychain" "$app"
+else
+  echo "SimView: no stable signing identity found; using ad-hoc signing."
+  codesign --force --sign - "$app"
+fi
 codesign --verify --strict "$app"
 ditto -c -k --keepParent "$app" "$out/SimView-macOS-$(uname -m).zip"
