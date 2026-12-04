@@ -150,8 +150,8 @@ enum GogglesLink {
             switch linkError {
             case .adbMissing:
                 return isSpanish
-                    ? "No se encuentra Android Platform-Tools (adb)."
-                    : "Android Platform-Tools (adb) was not found."
+                    ? "Falta el componente USB de SimView. Vuelve a descargar la aplicación completa."
+                    : "SimView's USB component is missing. Download the complete application again."
             case .gogglesNotReady:
                 return isSpanish
                     ? "Las gafas aún no están disponibles en modo USB."
@@ -180,7 +180,11 @@ enum GogglesLink {
     }
 
     private static func findADB() -> String? {
-        let candidates = ["/opt/homebrew/bin/adb", "/usr/local/bin/adb", "/usr/bin/adb"]
+        let bundled = [
+            Bundle.main.url(forResource: "adb", withExtension: nil, subdirectory: "PlatformTools"),
+            Bundle.module.url(forResource: "adb", withExtension: nil, subdirectory: "PlatformTools")
+        ].compactMap { $0?.path }
+        let candidates = bundled + ["/opt/homebrew/bin/adb", "/usr/local/bin/adb", "/usr/bin/adb"]
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 

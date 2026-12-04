@@ -13,7 +13,7 @@ The upstream source commit and the reference build notes are pinned below.
 | [dji-goggles3-pc-display](https://github.com/suhocki/dji-goggles3-pc-display) | suhocki | MIT | Encoder lessons (macOS Eyepiece sender), reference H.264 settings; no code bundled | - |
 | [dji_protocol](https://github.com/samuelsadok/dji_protocol) | samuelsadok | (no license file upstream) | Documentation of DJI protocols only; no code bundled | - |
 | [ffmpeg](https://ffmpeg.org/) | FFmpeg developers | GPL (build-dependent) | Reference project only; no ffmpeg binary bundled by SimView | - |
-| [Android Platform-Tools (adb)](https://developer.android.com/tools/releases/platform-tools) | Google | Platform-Tools terms | Separate program used to talk to the goggles over USB; installed independently | - |
+| [Android Platform-Tools (adb)](https://developer.android.com/tools/releases/platform-tools) | Google | Apache-2.0 / included notices | Arm64 `adb` bundled in the app so no separate installation is needed | `37.0.1` |
 
 The goggles-side payload is distributed under the applicable GPL-3.0 and
 AGPL-3.0 terms shown above. The SimView macOS sender, UI and installer are a

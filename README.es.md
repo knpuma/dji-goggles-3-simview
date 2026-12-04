@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.3.0/SimView-macOS-arm64.zip"><strong>Descargar v0.3.0</strong></a> ·
-  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.3.0">Notas de la versión</a> ·
+  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.3.1/SimView-macOS-arm64.zip"><strong>Descargar v0.3.1</strong></a> ·
+  <a href="https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.3.1">Notas de la versión</a> ·
   <a href="https://knpuma.github.io/dji-goggles-3-simview/">Web del proyecto</a>
 </p>
 
@@ -25,7 +25,7 @@
 
 ## Qué hace SimView
 
-SimView es un emisor de vídeo nativo para simuladores FPV en macOS. Muestra las aplicaciones que tienen ventanas visibles para que elijas el simulador que quieres transmitir, o permite compartir la pantalla principal. La app captura la fuente seleccionada con ScreenCaptureKit, codifica H.264 con VideoToolbox y la envía por el enlace USB local al receptor compatible que ya esté disponible en la configuración de las DJI Goggles 3.
+SimView es un emisor de vídeo nativo para simuladores FPV en macOS. Muestra las aplicaciones que tienen ventanas visibles para que elijas el simulador que quieres transmitir, o permite compartir la pantalla principal. La app captura la fuente seleccionada con ScreenCaptureKit, codifica H.264 con VideoToolbox y la envía por el enlace USB local al receptor compatible dentro de las DJI Goggles 3. La app incluye el `adb` necesario e instala el receptor automáticamente la primera vez.
 
 La interfaz deja claros los dos estados importantes:
 
@@ -38,7 +38,7 @@ El panel de telemetría muestra FPS enviados, FPS confirmados, bitrate, tiempo e
 
 | | |
 | --- | --- |
-| Versión | **0.3.0** (versión preliminar) |
+| Versión | **0.3.1** (versión preliminar) |
 | Mac | Apple Silicon |
 | macOS | 14 o posterior |
 | Vídeo | H.264 · 1080p · VideoToolbox / codificación con aceleración de GPU |
@@ -47,8 +47,8 @@ El panel de telemetría muestra FPS enviados, FPS confirmados, bitrate, tiempo e
 
 ## Descarga
 
-- **[Descargar SimView 0.3.0 para Apple Silicon](https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.3.0/SimView-macOS-arm64.zip)**
-- [Ver la versión completa y sus hashes](https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.3.0)
+- **[Descargar SimView 0.3.1 para Apple Silicon](https://github.com/knpuma/dji-goggles-3-simview/releases/download/v0.3.1/SimView-macOS-arm64.zip)**
+- [Ver la versión completa y sus hashes](https://github.com/knpuma/dji-goggles-3-simview/releases/tag/v0.3.1)
 - [Abrir la web bilingüe del proyecto](https://knpuma.github.io/dji-goggles-3-simview/)
 
 Esta versión preliminar tiene una firma local y todavía no está notarizada por Apple. macOS puede pedirte confirmar el primer arranque en **Ajustes del Sistema → Privacidad y seguridad**.
@@ -56,9 +56,9 @@ Esta versión preliminar tiene una firma local y todavía no está notarizada po
 ## Primer uso
 
 1. Descarga el ZIP, descomprímelo y mueve **DJI Goggles 3 SimView.app** a **Aplicaciones**.
-2. Enciende las DJI Goggles 3 y conéctalas con un cable USB de datos. Permite el accesorio si macOS lo solicita.
+2. Enciende las DJI Goggles 3 y conéctalas con un cable USB de datos. SimView incluye el componente USB; no necesitas Android Studio, Homebrew ni el Terminal.
 3. En la primera transmisión, SimView activa el modo de servicio USB temporal, instala el receptor compatible Eyepiece v1 en las gafas y lo inicia. En las siguientes sesiones verifica los archivos instalados y los reutiliza. El payload de las gafas conserva sus avisos AGPL-3.0.
-4. En **Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y del audio del sistema**, activa **DJI Goggles 3 SimView**. Vuelve a abrir la app si macOS lo solicita.
+4. Si macOS pide permiso de captura, autoriza **DJI Goggles 3 SimView** en **Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y del audio del sistema**. Es el único permiso que macOS no permite conceder automáticamente a otra app.
 5. Abre el simulador. En **Aplicación / Fuente**, elige su nombre e icono, o selecciona **Pantalla principal**, y pulsa **Transmitir**.
 6. Espera a que **Conectado** y después **Transmitiendo** se pongan en verde. El segundo estado depende de un fotograma confirmado, no solo de haber pulsado el botón.
 
@@ -75,6 +75,7 @@ El perfil apunta a 40 Mb/s a 1080p/100 Hz, desactiva la reordenación de frames 
 - Este repositorio no contiene tokens de acceso, API keys, contraseñas, secretos de firma ni claves privadas.
 - SimView no necesita una cuenta online ni un servicio en la nube para transmitir.
 - El instalador de primer uso incluye el receptor de las gafas como componente independiente bajo AGPL-3.0. Verifica cada archivo antes de copiarlo por ADB y no instala ningún arranque permanente.
+- La app incluye el `adb` para Apple Silicon y sus avisos Apache-2.0, así que el usuario no tiene que instalar Android Studio ni Homebrew.
 - El emisor, la interfaz y el instalador de SimView son código propio bajo la licencia MIT raíz; el payload de las gafas conserva su licencia y avisos en `ThirdParty/Receiver/`.
 - El proyecto es independiente de DJI. “DJI Goggles 3” identifica el hardware previsto.
 

@@ -44,5 +44,6 @@ DJI (SZ DJI Technology Co., Ltd.) or any of its affiliates. DJI, DJI Goggles, DJ
 DJI Goggles 2, DJI Goggles Integra and DJI Goggles N3 are trademarks of their owner; they are used
 here only to say which goggles this tool works with.
 
-Android Platform-Tools (adb) is used as a separate program by the macOS
-installer. No ffmpeg binary is bundled by SimView.
+Android Platform-Tools (`adb`) is bundled separately in the macOS application;
+its Apache-2.0 notice is in `ThirdParty-PlatformTools`. No ffmpeg binary is
+bundled by SimView.

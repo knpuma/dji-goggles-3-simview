@@ -167,6 +167,9 @@ func gogglesDetected() -> Bool {
             if selected == .desktop {
                 log(Phrase("Preparando la fuente seleccionada.", "Preparing the selected source."))
                 let filter: SCContentFilter
+                if !CGPreflightScreenCaptureAccess() {
+                    _ = CGRequestScreenCaptureAccess()
+                }
                 guard CGPreflightScreenCaptureAccess() else {
                     throw Phrase("La captura no está autorizada. Abre la Guía de conexión y pulsa «Abrir ajustes».", "Screen capture is not allowed. Open the Setup guide and click “Open settings”.")
                 }

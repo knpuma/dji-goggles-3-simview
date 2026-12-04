@@ -38,8 +38,8 @@ struct SetupGuide: View {
                          title: t("Instala el receptor automáticamente", "Install the receiver automatically"),
                          text: t("La primera vez, SimView instala automáticamente el receptor compatible en las gafas y después lo inicia al pulsar Transmitir. Las siguientes sesiones reutilizan la instalación verificada.",
                                  "The first time, SimView automatically installs the compatible receiver on the goggles and starts it when you click Start streaming. Later sessions reuse the verified installation."),
-                         detail: t("La app verifica los hashes antes de reutilizar los archivos. El receptor de las gafas conserva sus avisos y licencia AGPL-3.0.",
-                                   "The app verifies hashes before reusing the files. The goggles receiver keeps its own AGPL-3.0 notices and license."))
+                         detail: t("La app incluye el puente USB y verifica los hashes antes de reutilizar los archivos. El receptor de las gafas conserva sus avisos y licencia AGPL-3.0.",
+                                   "The app includes the USB bridge and verifies hashes before reusing the files. The goggles receiver keeps its own AGPL-3.0 notices and license."))
 
                     step(number: "3",
                          title: t("Autoriza la captura de pantalla", "Allow screen capture"),
